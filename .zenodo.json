@@ -1,0 +1,24 @@
+{
+  "title": "Unconditional All-Dimension Closure of the Degree-6 Lasserre Cap-Set Sandwich, Exponential Integrality Gap, and Pellegrino's Theorem",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Zero-Mathlib, six-kernel-verified Lean 4.35.0 closure of all four open items of Erratum E35 (Frontier Point 27) for Erdős Problem #142: all-n >= 4 single-predicate Degree-6 Shear-Fourier cap-set sandwich [1/6, 47/200 + 99/(200*3^(n-2))], indicator relaxation soundness, unconditional all-n exponential Ellenberg-Gijswijt integrality gap (sharpened to n=16, 17 and all n>=19 with sharp boundary at n=18), and Pellegrino's theorem alpha_3(F_3^3) = 9.",
+  "creators": [
+    {
+      "name": "Donahue, Alexander Stephen",
+      "affiliation": "Independent Researcher, Spokane, Washington, USA",
+      "orcid": "0009-0006-8168-9648"
+    }
+  ],
+  "license": "Apache-2.0",
+  "keywords": [
+    "Erdős Problem #142",
+    "cap sets",
+    "Lasserre sum-of-squares",
+    "Ellenberg-Gijswijt",
+    "Pellegrino theorem",
+    "Lean 4",
+    "formal verification"
+  ],
+  "notes": "Preprint; not externally peer reviewed. Erdős Problem #142 remains open worldwide. AI assistants were used under human direction; all formal theorems are machine-checked across six independent Lean 4.35.0 checkers and two zero-float Python verifiers."
+}

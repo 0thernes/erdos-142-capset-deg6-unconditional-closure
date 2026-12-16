@@ -1,0 +1,6 @@
+# Limitations and Honest Verification Boundaries
+
+1. **Erdős Problem #142 remains OPEN worldwide.** Closing Erratum E35 resolves the Degree-6 Lasserre cap-set sandwich, unconditional all-$n$ integrality gap, and Pellegrino's theorem $\alpha_3(\mathbb{F}_3^3) = 9$; it does not determine the asymptotic cap-set capacity constant or $r_k(N)$.
+2. **Fixed-degree SDP barrier.** The exponential integrality gap proved here applies specifically to the level-3 (Degree-6) Lasserre / Shear–Fourier relaxation. Degree-8+ and $\Omega(n)$-degree Lasserre lower bounds remain open (Frontier Point 28).
+3. **`lean4lean` binary compatibility note.** In `lean/run_multi_kernel_audit.py`, the upstream `lean4lean` binary is transparently skipped because it does not yet parse Lean 4.35 module headers; six independent checkers (`lean`, `leanchecker`, `leanchecker-paranoid`, `con-leche`, `con-ron`, and Rust `nanoda_bin`) all pass.
+4. **Preprint & AI-assistance disclosure.** This repository accompanies an unrefereed independent preprint. AI coding and mathematical assistants were used under human direction for certificate generation, proof engineering, and typesetting; all mathematical theorems are independently verified by six formal kernels and two zero-float Python verifiers.

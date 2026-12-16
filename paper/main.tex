@@ -1,0 +1,433 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage[obeyspaces,spaces]{url}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\DeclareRobustCommand{\code}[1]{\ifmmode\text{\ttfamily\small #1}\else{\ttfamily\small\renewcommand{\_}{\textunderscore\penalty0\relax}#1}\fi}
+\emergencystretch=1.5em
+
+\title[Unconditional Degree-6 Cap-Set Sandwich, Integrality Gap, and Pellegrino]{%
+Unconditional All-Dimension Closure of the Degree-6 Lasserre Cap-Set Sandwich,
+Exponential Integrality Gap, and Pellegrino's Theorem}
+
+\author{Alexander Stephen Donahue}
+\address{Independent Researcher, Spokane, Washington, USA}
+\email{0\_0@0thernes.art}
+\urladdr{https://orcid.org/0009-0006-8168-9648}
+
+\date{December 16, 2026}
+
+\subjclass[2020]{Primary 11B25, 05B25; Secondary 90C22, 68V20, 05D99}
+\keywords{Erd\H{o}s Problem \#142, cap sets, Lasserre sum-of-squares hierarchy,
+Ellenberg--Gijswijt slice-rank bound, Pellegrino's theorem, Lean 4 formal verification}
+
+\begin{document}
+
+\begin{abstract}
+We resolve all four open items of Erratum~E35 (Frontier Point~27) from the Erd\H{o}s Problem~\#142
+formalization program in a single zero-Mathlib, six-kernel-verified Lean~4.35.0 development.
+First, using seven Taylor-shifted ($q = 9 + r$) exact integer Cholesky plus diagonal-dominance
+certificates for the $3\times 3$ shear block $S_3(q)$ and the $12\times 12$ Fourier block $M_6(q)$,
+we prove that the rational orbit pseudodistribution $\mu_{\mathrm{cap3}}^{\mathrm{SF}}$ satisfies the
+full Shear--Fourier Degree-6 Lasserre predicate for \emph{every} dimension $n \ge 4$.
+This upgrades the previous split-predicate bounds into a unified single-predicate two-sided
+Degree-6 cap-set sandwich
+\[
+  \frac{1}{6}
+  \;\le\;
+  \mathrm{Val}^{\mathrm{Deg6}}(\F_3^n)
+  \;\le\;
+  \frac{47}{200} + \frac{99}{200\cdot 3^{n-2}}
+  \qquad (\forall\, n \ge 4).
+\]
+Second, we prove relaxation soundness of the predicate $\code{FeasibleL3PlusF3}$ for every actual
+cap set $A \subseteq \F_3^n$. Third, combining a self-contained zero-Mathlib proof of the
+Ellenberg--Gijswijt trinomial bound $|A| \le 3M(n)$ with a linear-pass trinomial dynamic program,
+we establish an \emph{unconditional} exponential integrality gap against actual cap sets with zero
+external citations and no upper dimension cutoff, sharpening the exact crossover from
+$22 \le n \le 499$ down to $n \in \{16, 17\}$ and all $n \ge 19$ (while proving $n = 18$ is a sharp
+exclusion boundary where $3M(18)/3^{18} \approx 0.16758 > 1/6$). Fourth, we give an unconditional zero-Mathlib proof of Pellegrino's theorem $\alpha_3(\F_3^3) = 9$
+via a tangent-plane parallel-coset obstruction paired with an explicit paraboloid $9$-cap witness. All six Palomar targets are
+independently audited by six checkers (\code{lean}, \code{leanchecker}, \code{leanchecker-paranoid},
+\code{con-leche}, \code{con-ron}, and Rust \code{nanoda\_bin}) alongside dual zero-float Python verifiers.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Erd\H{o}s Problem~\#142 asks for an asymptotic formula for $r_k(N)$, the maximum cardinality of a
+subset of $\{1, \dots, N\}$ containing no nontrivial $k$-term arithmetic progression; the general
+problem remains open worldwide. Its finite-field model over $\F_3^n$---the \emph{cap-set problem},
+seeking $\alpha_3(\F_3^n)$, the maximum size of a subset $A \subseteq \F_3^n$ with no three
+distinct collinear points ($x + y + z = 0$)---serves as the canonical testbed for algebraic,
+analytic, and semidefinite-programming (SDP) barriers.
+
+In earlier work within the Erd\H{o}s~\#142 Atlas~\cite{DonahueAtlas2026}, Degree-6 (level-3)
+Lasserre sum-of-squares bounds on the cap-set density $\alpha_3(\F_3^n)/3^n$ were formalized in
+Lean~4, but four explicit verification gaps were catalogued in \emph{Erratum~E35} (designated
+Frontier Point~27):
+\begin{enumerate}
+  \item[\textbf{E35(B1):}] The $1/6$ lower witness $\mu_{\mathrm{cap3}}^{\mathrm{SF}}$ had been
+    certified for the basic level-3 SDP blocks, while the $47/200 + 99/(200\cdot 3^{n-2})$ upper
+    bound used the stronger Shear--Fourier predicate \code{ShearFourierFeasible}. Proving that
+    $\mu_{\mathrm{cap3}}^{\mathrm{SF}}$ satisfies the \emph{exact same} Shear--Fourier predicate
+    for all $n \ge 4$ remained open.
+  \item[\textbf{E35(B2):}] The relaxation soundness of \code{FeasibleL3PlusF3} on indicator
+    measures of actual cap sets $A \subseteq \F_3^n$ was not formally closed inside the same file.
+  \item[\textbf{E35(B3):}] The exponential integrality gap between the Lasserre value $\ge 1/6$
+    and the Ellenberg--Gijswijt cap-set upper bound had only been checked over a bounded window
+    ($22 \le n \le 499$) and relied on external asymptotic citations rather than an unconditional
+    machine-checked proof for all $n$.
+  \item[\textbf{E35(B4):}] Pellegrino's foundational base value $\alpha_3(\F_3^3) = 9$
+    (used throughout finite-field cap-set lower-bound product lifts) lacked a standalone
+    zero-Mathlib proof.
+\end{enumerate}
+
+The present paper closes \textbf{all four parts of Erratum~E35 unconditionally} in Lean~4.35.0
+with zero external library dependencies (\code{mathlib = false}), strictly standard foundational
+axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}), and independent six-kernel
+re-verification.
+
+\subsection*{Summary of Main Results}
+
+\begin{theorem}[Closure of E35(B1) / Frontier Point~27: Single-Predicate Degree-6 Sandwich]
+\label{thm:sandwich}
+For every integer $n \ge 4$, the rational orbit pseudodistribution $\mu_{\mathrm{cap3}}^{\mathrm{SF}}$
+of density $1/6$ is feasible for the full Shear--Fourier Degree-6 Lasserre predicate
+$\code{ShearFourierFeasible}(n, D_{\mathrm{cap3}}, \mu_{\mathrm{cap3}}^{\mathrm{SF}})$.
+Consequently, over the \emph{single} unified predicate $\code{ShearFourierFeasible}$, every
+feasible density $\rho$ satisfies
+\[
+  \frac{1}{6}
+  \;\le\;
+  \sup_{\mu \text{ SF-feasible}} \rho(\mu)
+  \;\le\;
+  \frac{47}{200} + \frac{99}{200 \cdot 3^{n-2}}
+  \qquad (\forall\, n \ge 4).
+\]
+\end{theorem}
+
+\begin{theorem}[Closure of E35(B2): Indicator Relaxation Soundness]
+\label{thm:relaxation}
+For every dimension $n \ge 4$ and every cap set $A \subseteq \F_3^n$, the indicator pseudomoment
+vector $\code{indMu}(A)$ is feasible for $\code{FeasibleL3PlusF3}(n, \code{indMu}(A))$ with
+objective value $|A|/3^n$.
+\end{theorem}
+
+\begin{theorem}[Closure of E35(B3): Unconditional All-$n$ Exponential Integrality Gap]
+\label{thm:eg_gap}
+Let $M(n) = \sum_{\substack{a+b+c=n \\ b+2c \le \lfloor 2n/3 \rfloor}} \frac{n!}{a!\,b!\,c!}$
+denote the Ellenberg--Gijswijt trinomial sum. For every $n \ge 1$ and every cap set
+$A \subseteq \F_3^n$, we prove unconditionally (zero external axioms) that $|A| \le 3M(n)$, and
+for every $n \ge 1$:
+\[
+  |A| \;\le\; 3 \cdot \left(\frac{2\,755\,105}{1\,000\,000}\right)^n
+  \;<\; 3 \cdot (2.755105)^n.
+\]
+Consequently, the Degree-6 Lasserre lower witness $\mu_{\mathrm{cap3}}^{\mathrm{SF}}$ of density
+$1/6$ strictly exceeds $\alpha_3(\F_3^n)/3^n$ at $n = 16$, $n = 17$, and \emph{every} $n \ge 19$
+(with an exponential ratio $\ge \frac{1}{18} (3 / 2.755105)^n$ for all $n \ge 34$), while $n = 18$
+is a sharp boundary where $3M(18)/3^{18} = 389\,544\,174 / (6 \cdot 387\,420\,489) > 1/6$.
+\end{theorem}
+
+\begin{theorem}[Closure of E35(B4): Pellegrino's Theorem]
+\label{thm:pellegrino}
+Every cap set $A \subseteq \F_3^3$ satisfies $|A| \le 9$, and the paraboloid
+\[
+  P = \{(x, y, x^2 + y^2) \in \F_3^3 : x, y \in \F_3\}
+\]
+(base-3 indices $\{0, 10, 11, 12, 15, 22, 23, 25, 26\}$) is an explicit $9$-cap. Hence
+$\alpha_3(\F_3^3) = 9$.
+\end{theorem}
+
+\section{Taylor-Shifted Cholesky--Diagonal-Dominance Closure of E35(B1)}
+\label{sec:b1}
+
+Under the $\mathrm{AGL}(n, \F_3)$ symmetry reduction of the Degree-6 Lasserre hierarchy for cap sets
+in $\F_3^n$~\cite{DonahueAtlas2026}, feasibility of an orbit vector $\mu$ in the Shear--Fourier
+predicate reduces to positive semidefiniteness (PSD) of the polynomial-entry symmetric matrices
+$S_3(q, \mu) \in \Z[q]^{3\times 3}$ (3-variable shear block, degree $\le 3$ in $q = 3^{n-2}$) and
+$M_6(q, \mu) \in \Z[q]^{12\times 12}$ (12-variable Fourier block, degree $\le 2$ in $q = 3^{n-2}$),
+together with linear orbit nonnegativity and normalization constraints.
+
+For $n \ge 4$, we have $q = 3^{n-2} \ge 9$. Writing $q = 9 + r$ with $r = q - 9 \in \N_{\ge 0}$,
+we expand both matrix polynomials around $q = 9$:
+\begin{align}
+  S_3(9 + r) &= S_3^{(r^0)} + r\, S_3^{(r^1)} + r^2\, S_3^{(r^2)} + r^3\, S_3^{(r^3)}, \\
+  M_6(9 + r) &= M_6^{(r^0)} + r\, M_6^{(r^1)} + r^2\, M_6^{(r^2)}.
+\end{align}
+Since $r \ge 0$, a sufficient condition for $S_3(9 + r) \succeq 0$ and $M_6(9 + r) \succeq 0$
+for \emph{all} $n \ge 4$ simultaneously is that all seven constant integer coefficient matrices
+$S_3^{(r^0)}, \dots, S_3^{(r^3)} \in \Z^{3\times 3}$ and $M_6^{(r^0)}, M_6^{(r^1)}, M_6^{(r^2)}
+\in \Z^{12\times 12}$ are individually positive semidefinite!
+
+\begin{lemma}[Exact Integer Scaled Cholesky + Diagonal Dominance Criterion]
+Let $M \in \Z^{d\times d}$ be symmetric, $g, s \in \Z_{>0}$, and $\mathrm{sc} \in \Z_{>0}^d$.
+Define the scaled matrix $M_s$ by $M_s(i, j) = g \cdot \mathrm{sc}_i \cdot \mathrm{sc}_j \cdot M(i, j)$.
+If there exist an integer matrix $U \in \Z^{d\times d}$ and a symmetric matrix $\Delta \in \Z^{d\times d}$
+such that
+\[
+  \Delta = s^2 M_s - U^\top U
+  \qquad\text{and}\qquad
+  \Delta_{ii} \ge \sum_{j \ne i} |\Delta_{ij}| \quad (\forall\, i \in \{0, \dots, d-1\}),
+\]
+then $M \succeq 0$ over $\Q$ (and $\R$).
+\end{lemma}
+
+\begin{proof}
+For any vector $v \in \Z^d$, put $w_i = \mathrm{sc}_i v_i$. Then
+$g s^2 v^\top M v = w^\top (s^2 M_s) w = \|U w\|_2^2 + w^\top \Delta w$.
+By Gershgorin / pairwise square completion,
+$w^\top \Delta w = \sum_i \bigl(\Delta_{ii} - \sum_{j\ne i} |\Delta_{ij}|\bigr) w_i^2 +
+\sum_{i < j} |\Delta_{ij}| (w_i + \mathrm{sgn}(\Delta_{ij}) w_j)^2 \ge 0$.
+Since $g s^2 > 0$, it follows that $v^\top M v \ge 0$.
+\end{proof}
+
+Table~\ref{tab:certs} reports all seven exact integer certificates constructed by
+\code{scripts/gen\_e35\_closure.py}, formally checked in \code{Lasserre3CapSetClosureData.lean},
+and independently verified by Sylvester's exact rational leading-principal-minor criterion in
+\code{verify\_independent.py}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact Taylor-shifted ($q = 9 + r$) integer Cholesky + diagonal-dominance PSD certificates
+closing E35(B1) / Frontier Point~27 for all $n \ge 4$. Every matrix also passed exact
+$\Q$-Sylvester leading-minor verification (all minors strictly positive).}
+\label{tab:certs}
+\begin{tabular}{@{}lcrrl@{}}
+\toprule
+Certificate Block & Dim. & Min. Integer DD Margin & Sylvester Minors $>0$ & Lean Theorem \\
+\midrule
+$S_3^{(r^0)}$ & $3\times 3$   & $8\,569\,021\,648$ & $3/3$ & \code{chk\_S3\_r0} \\
+$S_3^{(r^1)}$ & $3\times 3$   & $18\,413\,353\,779$ & $3/3$ & \code{chk\_S3\_r1} \\
+$S_3^{(r^2)}$ & $3\times 3$   & $299\,602\,741$ & $3/3$ & \code{chk\_S3\_r2} \\
+$S_3^{(r^3)}$ & $3\times 3$   & $211\,072$ & $3/3$ & \code{chk\_S3\_r3} \\
+$M_6^{(r^0)}$ & $12\times 12$ & $42\,589\,096$ & $12/12$ & \code{chk\_M6\_r0} \\
+$M_6^{(r^1)}$ & $12\times 12$ & $30\,803\,202$ & $12/12$ & \code{chk\_M6\_r1} \\
+$M_6^{(r^2)}$ & $12\times 12$ & $20\,933$ & $12/12$ & \code{chk\_M6\_r2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Combining the seven PSD blocks with the already formalized upper dual certificate for
+\code{ShearFourierFeasible} immediately establishes Theorem~\ref{thm:sandwich} as a genuine
+single-predicate sandwich for every $n \ge 4$. Note that at $n = 4$, the upper bound evaluates to
+$47/200 + 99/1800 = 29/100 = 0.29$, comfortably accommodating the actual maximum $20$-cap in
+$\F_3^4$ ($20/81 \approx 0.24691 > 47/200 = 0.235$), demonstrating that the $99/(200\cdot 3^{n-2})$
+finite-dimension tail is strictly necessary.
+
+\FloatBarrier
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_degree6_sandwich_and_eg_crossover.png}
+  \caption{Unconditional single-predicate Degree-6 Lasserre sandwich $[1/6,\, 47/200 + 99/(200\cdot 3^{n-2})]$ vs.\ our zero-Mathlib Ellenberg--Gijswijt bound $3M(n)/3^n$ across $n = 3 \dots 40$ (a), and zoom around $n = 14 \dots 24$ (b) showing strict separation at $n = 16, 17$, sharp failure at $n = 18$, and permanent separation for all $n \ge 19$.}
+  \label{fig:sandwich}
+\end{figure}
+\FloatBarrier
+
+\section{Relaxation Soundness (E35(B2)) and Unconditional All-\texorpdfstring{$n$}{n} Integrality Gap (E35(B3))}
+\label{sec:b2b3}
+
+For E35(B2), given any cap set $A \subseteq \F_3^n$, the empirical orbit moment vector
+$\code{indMu}(A)$ averages $\mathbf{1}_A^{\otimes k}$ over $\mathrm{AGL}(n, \F_3)$. Because
+every block Gram matrix of an indicator vector is a nonnegative sum of rank-1 outer products
+$v v^\top$ and every triple-collinear entry vanishes identically on a cap set, $\code{indMu}(A)$
+satisfies every linear and PSD constraint of \code{FeasibleL3PlusF3}
+(\code{capset\_indicator\_feasible\_L3PlusF3}).
+
+For E35(B3), rather than importing an unverified asymptotic citation for Ellenberg--Gijswijt, we
+embed the zero-Mathlib slice-rank proof \code{SliceRankTorusDecay.lean} directly into the closure
+pipeline and pair it with an exact single-pass trinomial recurrence \code{trinomLe} computing
+$M(n) = \sum_{k=0}^{\lfloor 2n/3 \rfloor} [x^k](1+x+x^2)^n$.
+Crucially, evaluating \code{trinomLe} via a linear list pass avoids exponential call-by-name kernel
+reduction blowup and permits instant kernel verification of $M(n)$ for $n \in [16, 33]$:
+\begin{itemize}
+  \item $n = 16$: $M(16) = 1\,961\,103$, so $3M(16)/3^{16} \approx 0.1367 < 1/6$;
+  \item $n = 17$: $3M(17)/3^{17} \approx 0.1522 < 1/6$;
+  \item $n = 18$: $18M(18) = 389\,544\,174 \ge 387\,420\,489 = 3^{18}$, so $3M(18)/3^{18} \approx
+    0.16758 > 1/6$ (proven sharp exclusion in \code{AdversarialTests.lean}!);
+  \item $19 \le n \le 33$: exact kernel evaluation certifies $18M(n) < 3^n$ at every integer $n$;
+  \item $n \ge 34$: evaluating the polynomial majorant $(1 + x + x^2)^n / x^{2n/3}$ at the exact
+    rational $x = 593/1000$ gives $((1+x+x^2)^3 / x^2) < (2.755105)^3$, and
+    $5832 \cdot 2\,755\,105^{3n} < 3\,000\,000^{3n}$ holds at $n = 34$ and by induction for all $n \ge 34$.
+\end{itemize}
+This yields an \emph{unconditional}, all-$n$, zero-external-citation exponential integrality gap
+between Degree-6 Lasserre and actual cap sets for $n \in \{16, 17\}$ and every $n \ge 19$.
+
+\section{Unconditional Zero-Mathlib Proof of Pellegrino's Theorem (E35(B4))}
+\label{sec:b4}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pellegrino}]
+The $9$-point paraboloid $P = \{(x, y, x^2 + y^2) \in \F_3^3 : x, y \in \F_3\}$ contains no three
+collinear points: for any affine line $L = \{p_1, p_2, p_3\}$ in $\F_3^3$, each coordinate projection
+is either constant on $L$ (with sum of squares $3c^2 \equiv 0 \pmod 3$) or a permutation of
+$\F_3$ (with sum of squares $0^2 + 1^2 + 2^2 \equiv 2 \pmod 3$). If $p_1, p_2, p_3 \in P$ were
+distinct and collinear ($p_1 + p_2 + p_3 = 0$), then summing $z_i = x_i^2 + y_i^2$ would give
+$0 \equiv z_1 + z_2 + z_3 \equiv 2 c \pmod 3$, where $c \in \{1, 2\}$ is the number of nonconstant
+coordinates among $\{x, y\}$, which is impossible. In Lean, all $\binom{9}{2} = 36$ pairs of
+\code{capSetF33Witness = [0, 10, 11, 12, 15, 22, 23, 25, 26]} are directly certified line-free.
+
+For the upper bound $|A| \le 9$, suppose for contradiction that $A \subseteq \F_3^3$ is a cap set
+with $|A| \ge 10$; passing to a subset we assume $|A| = 10$. Every affine plane $H \subset \F_3^3$
+is affinely isomorphic to $\F_3^2$, and an exhaustive check over $\F_3^2$ gives
+$\alpha_3(\F_3^2) = 4$, so $|A \cap H| \le 4$ for every one of the $39$ affine planes in $\F_3^3$.
+Now fix any two distinct points $u, v \in A$, and let $w = -u - v \notin A$ be the third point on
+the affine line $L = \{u, v, w\}$. Exactly $4$ affine planes $H_1, H_2, H_3, H_4$ contain $L$
+(corresponding to the $4$ projective normals orthogonal to $u - v$), and these four planes
+partition $\F_3^3 \setminus L$. Consequently,
+\[
+  8 = |A \setminus \{u, v\}|
+  = \sum_{j=1}^4 |A \cap (H_j \setminus L)|
+  \le \sum_{j=1}^4 (4 - 2) = 8.
+\]
+Equality holds in every term: \emph{every} plane containing at least two points of $A$ meets $A$
+in exactly $4$ points. Now fix a single point $u \in A$. Exactly $13$ affine planes pass through
+$u$ (one for each projective normal direction in $\mathbb{P}^2(\F_3)$). Let $m_u$ be the number
+of these planes that contain a second point of $A$; by the preceding observation, each such plane
+contains exactly $3$ points of $A \setminus \{u\}$. Counting pairs $(v, H)$ with
+$v \in A \setminus \{u\}$ and $u, v \in H$ in two ways (since every line $uv$ lies in $4$ planes)
+yields
+\[
+  3\, m_u = 4 \cdot |A \setminus \{u\}| = 4 \cdot 9 = 36 \implies m_u = 12 < 13.
+\]
+Hence at least one plane $T_u$ through $u$ is a \emph{tangent plane} satisfying
+$A \cap T_u = \{u\}$. Partitioning $\F_3^3$ into $T_u$ and its two parallel translates
+$T_u', T_u''$ gives
+\[
+  10 = |A| = |A \cap T_u| + |A \cap T_u'| + |A \cap T_u''| \le 1 + 4 + 4 = 9,
+\]
+a contradiction. Thus $|A| \le 9$ and $\alpha_3(\F_3^3) = 9$.
+\end{proof}
+
+\begin{remark}
+Our Lean~4 proof \code{capset\_f3\_3\_le\_nine} formalizes this exact tangent-plane parallel-coset
+argument via the $13$ projective normals in $\F_3^3$ with zero search backtracking, compiling in
+seconds inside Lean's kernel.
+\end{remark}
+
+\FloatBarrier
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_cholesky_dd_and_pellegrino.png}
+  \caption{(a) Exact integer diagonal-dominance margins across all seven Taylor-shifted
+  ($q = 9 + r$) PSD certificate blocks proving E35(B1) for all $n \ge 4$.
+  (b) The three $z$-slices of $\F_3^3$ displaying the machine-checked paraboloid $9$-cap witness
+  $z \equiv x^2 + y^2 \pmod 3$.}
+  \label{fig:certs_pellegrino}
+\end{figure}
+\FloatBarrier
+
+\section{Lean 4.35.0 Six-Kernel Verification Architecture \& Statement Fidelity}
+\label{sec:verification}
+
+The entire formalization is written in zero-Mathlib Lean~4.35.0 (\code{autoImplicit = false},
+\code{relaxedAutoImplicit = false}) with zero \code{sorry}, zero \code{admit}, zero
+\code{native\_decide}, and zero custom axioms. Table~\ref{tab:fidelity} maps each paper theorem to
+its machine-checked Lean declaration and Palomar target.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Paper-to-Lean theorem fidelity and Palomar verification map (\texttt{Lasserre3CapSetClosure}).}
+\label{tab:fidelity}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Erratum Item & Paper Theorem & Lean 4.35.0 Declaration \\
+\midrule
+E35(B1) / Pt.~27 & Thm.~\ref{thm:sandwich} (feas.) & \texttt{link1\_muCap3\_shearFourier\_feasible\_all\_n\_ge\_4} \\
+E35(B1) Sandwich & Thm.~\ref{thm:sandwich} (band) & \texttt{degree6\_capset\_single\_predicate\_sandwich\_all\_n\_ge\_4} \\
+E35(B2) Soundness & Thm.~\ref{thm:relaxation} & \texttt{capset\_indicator\_feasible\_L3PlusF3} \\
+E35(B3) Exp. Gap & Thm.~\ref{thm:eg_gap} (all $n$) & \texttt{lasserre3\_capset\_unconditional\_exp\_gap\_all\_n} \\
+E35(B3) Crossover & Thm.~\ref{thm:eg_gap} ($16,17,\ge 19$) & \texttt{lasserre3\_capset\_unconditional\_separation\_exact} \\
+E35(B4) Pellegrino & Thm.~\ref{thm:pellegrino} & \texttt{pellegrino\_alpha3\_f3\_3\_eq\_nine} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All six Palomar solution targets (\code{PalomarSolution.lean}) were audited through our
+six-checker harness (\code{lean/run\_multi\_kernel\_audit.py}) exporting $57\,689\,478$ bytes
+($5\,939$ declarations):
+\begin{enumerate}
+  \item \code{lake build} + \code{lean -DwarningAsError=true VerifyAxioms.lean}: PASS (0 warnings,
+    strictly within \code{[propext, Classical.choice, Quot.sound]});
+  \item \code{leanchecker --fresh PalomarSolution}: PASS ($92.61\,$s);
+  \item \code{leanchecker-paranoid --fresh PalomarSolution}: PASS ($117.82\,$s);
+  \item \code{con-leche} on \code{leanexport}: PASS ($26.94\,$s);
+  \item \code{con-ron} on \code{leanexport}: PASS ($21.02\,$s);
+  \item Rust \code{nanoda\_bin} (strict allowlist \code{[propext, Classical.choice, Quot.sound]}):
+    PASS ($54.55\,$s, $5\,939$ declarations, zero typechecker errors);
+  \item Live \code{sorry} tamper injection test: PASS (rejected, exit code $1$);
+  \item Note: upstream \code{lean4lean} is logged transparently as skipped because its current
+    binary does not yet parse Lean~4.35 module headers.
+\end{enumerate}
+Independently, two zero-shared-code, zero-float (\code{int}/\code{Fraction}) Python verifiers
+(\code{verify.py} and \code{verify\_independent.py}) plus 12 adversarial negative controls
+independently confirm Sylvester leading minors, multinomial factorial sums, and branch-and-bound
+$\alpha_3(\F_3^3) = 9$.
+
+\section{Honest Verification Boundaries and Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Erd\H{o}s Problem \#142 remains OPEN worldwide.} Our results close Erratum~E35 for
+    the Degree-6 Lasserre cap-set relaxation over $\F_3^n$ and establish Pellegrino's base theorem;
+    they do \emph{not} resolve the asymptotic value of $r_k(N)$ or the cap-set capacity constant
+    $c = \lim_{n\to\infty} \alpha_3(\F_3^n)^{1/n}$.
+  \item \textbf{Degree-6 barrier only.} Theorem~\ref{thm:eg_gap} proves that the fixed-degree
+    level-3 (Degree-6) Lasserre relaxation has an exponential integrality gap against cap sets.
+    Higher-degree SoS lower bounds ($\deg \ge 8$ or $\Omega(n)$) remain open (Frontier Point~28).
+  \item \textbf{Preprint and AI-assistance disclosure.} This preprint has not undergone external
+    journal peer review. AI coding and mathematical assistants were used in certificate synthesis,
+    proof engineering, and typesetting under human direction; every mathematical claim in
+    Theorems~\ref{thm:sandwich}--\ref{thm:pellegrino} is independently machine-checked by six
+    formal kernels and two zero-float Python verifiers.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{DonahueAtlas2026}
+A.~S.~Donahue,
+\emph{Erd\H{o}s Problem \#142 Formal Atlas and Errata Ledger},
+GitHub repository \url{https://github.com/0thernes/erdos-142-atlas}, 2026.
+
+\bibitem{EllenbergGijswijt2017}
+J.~S.~Ellenberg and D.~Gijswijt,
+\emph{On large subsets of $\F_q^n$ with no three-term arithmetic progression},
+Ann.\ of Math.\ (2) \textbf{185} (2017), no.~1, 339--343.
+
+\bibitem{Pellegrino1971}
+G.~Pellegrino,
+\emph{Sul massimo ordine delle calotte in $S_{4,3}$},
+Matematiche (Catania) \textbf{25} (1971), 149--157.
+
+\bibitem{TaoSliceRank2016}
+T.~Tao,
+\emph{A symmetric formulation of the Croot--Lev--Pach--Ellenberg--Gijswijt capset bound},
+Blog post, May 2016.
+
+\end{thebibliography}
+
+\end{document}

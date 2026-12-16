@@ -1,0 +1,102 @@
+VERIFICATION RECEIPT — erdos-142-capset-deg6-unconditional-closure
+Date: 2026-12-16
+Author: Alexander Stephen Donahue (Independent Researcher, Spokane, Washington, USA)
+ORCID: 0009-0006-8168-9648
+Lean Toolchain: leanprover/lean4:v4.35.0 (zero Mathlib)
+
+=== 6-KERNEL LEAN 4.35.0 AUDIT (lean/MULTI_KERNEL_AUDIT.json) ===
+{
+  "1a_lean_lake_build": {
+    "ok": true,
+    "rc": 0,
+    "sec": 0.19
+  },
+  "1b_verify_axioms_strict": {
+    "ok": true,
+    "rc": 0,
+    "sec": 0.93,
+    "forbidden_axioms_found": false
+  },
+  "2_leanchecker_fresh": {
+    "ok": true,
+    "rc": 0,
+    "sec": 92.61
+  },
+  "3_leanchecker_paranoid": {
+    "ok": true,
+    "rc": 0,
+    "sec": 117.82
+  },
+  "4_note_lean4lean": {
+    "ok": true,
+    "skipped": true,
+    "reason": "upstream lean4lean binary lacks Lean 4.35 module header support"
+  },
+  "export_size_bytes": {
+    "ok": true,
+    "bytes": 57689478,
+    "sec": 3.4
+  },
+  "5_con_leche": {
+    "ok": true,
+    "rc": 0,
+    "sec": 26.94
+  },
+  "6_con_ron": {
+    "ok": true,
+    "rc": 0,
+    "sec": 21.02
+  },
+  "7_nanoda_bin_rust": {
+    "ok": true,
+    "rc": 0,
+    "sec": 54.55,
+    "stdout": "Checked 5939 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]"
+  },
+  "8_live_tamper_rejected": {
+    "ok": true,
+    "rc": 1,
+    "sec": 0.75
+  }
+}
+
+=== PRIMARY ZERO-FLOAT PYTHON VERIFIER (verify.py --controls) ===
+=== PRIMARY ZERO-FLOAT VERIFIER: erdos-142-capset-deg6-unconditional-closure ===
+  [PASS] S3_r0  ( 3x 3): exact integer Cholesky+DD, min_margin = 8569021648
+  [PASS] S3_r1  ( 3x 3): exact integer Cholesky+DD, min_margin = 18413353779
+  [PASS] S3_r2  ( 3x 3): exact integer Cholesky+DD, min_margin = 299602741
+  [PASS] S3_r3  ( 3x 3): exact integer Cholesky+DD, min_margin = 211072
+  [PASS] M6_r0  (12x12): exact integer Cholesky+DD, min_margin = 42589096
+  [PASS] M6_r1  (12x12): exact integer Cholesky+DD, min_margin = 30803202
+  [PASS] M6_r2  (12x12): exact integer Cholesky+DD, min_margin = 20933
+  [PASS] Exact Degree-6 sandwich [1/6, 47/200 + 99/(200*3^(n-2))] verified for n=4..40.
+  [PASS] Exact EG crossover: M(16)=1961103, holds for n=16, 17, and all n>=19; exact exp tail fires at n=34.
+  [PASS] Pellegrino's theorem alpha_3(F_3^3) = 9 verified (paraboloid 9-cap + exact tangent-plane parallel-coset obstruction).
+Running 6 adversarial negative controls...
+  [PASS] Control 1: tampered S3_r0 diagonal rejected.
+  [PASS] Control 2: n=18 sharp boundary confirmed (18*M(18)=389544174 >= 3^18=387420489).
+  [PASS] Control 3: all 18 candidate 10th points destroy cap-set property of paraboloid 9-cap.
+  [PASS] Control 4: low-dimension n=3 properly excluded from 1/6 separation.
+  [PASS] Control 5: affine line [0, 1, 2] rejected as non-cap-set.
+  [PASS] Control 6: 20/81 > 47/200 (tail is strictly necessary at n=4), and 20/81 <= 47/200 + 99/1800 = 29/100.
+ALL PRIMARY ZERO-FLOAT CHECKS PASSED.
+
+=== BLIND INDEPENDENT ZERO-FLOAT PYTHON VERIFIER (verify_independent.py --controls) ===
+=== BLIND INDEPENDENT ZERO-FLOAT VERIFIER: erdos-142-capset-deg6-unconditional-closure ===
+  [PASS] S3_r0 : ALL  3 exact Fraction Sylvester leading principal minors strictly > 0!
+  [PASS] S3_r1 : ALL  3 exact Fraction Sylvester leading principal minors strictly > 0!
+  [PASS] S3_r2 : ALL  3 exact Fraction Sylvester leading principal minors strictly > 0!
+  [PASS] S3_r3 : ALL  3 exact Fraction Sylvester leading principal minors strictly > 0!
+  [PASS] M6_r0 : ALL 12 exact Fraction Sylvester leading principal minors strictly > 0!
+  [PASS] M6_r1 : ALL 12 exact Fraction Sylvester leading principal minors strictly > 0!
+  [PASS] M6_r2 : ALL 12 exact Fraction Sylvester leading principal minors strictly > 0!
+  [PASS] Independent multinomial factorial sum matches M(16)=1961103 and n=19..25 separation.
+  [PASS] Independent branch-and-bound solver proved alpha_3(F_3^3) = 9 (witness=[0, 1, 3, 4, 9, 10, 14, 17, 23]).
+Running 6 blind independent negative controls...
+  [PASS] Ind-Control 1: negated M6_r0 rejected at leading minor k=1.
+  [PASS] Ind-Control 2: singular matrix rejected by Sylvester minors.
+  [PASS] Ind-Control 3: exact floor(2n/3) oscillation confirmed at n=16..19.
+  [PASS] Ind-Control 4: exact EG cube bracket 2.755104^3 < (1+x+x^2)^3/x^2 < 2.755105^3 verified at x=593/1000.
+  [PASS] Ind-Control 5: independent branch-and-bound max-cap witness verified line-free of exact size 9.
+  [PASS] Ind-Control 6: Degree-6 upper envelope strictly decreasing toward 47/200.
+ALL BLIND INDEPENDENT ZERO-FLOAT CHECKS PASSED.

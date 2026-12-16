@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this preprint, exact certificate archive, or Lean 4 formalization, please cite it as below."
+title: "Unconditional All-Dimension Closure of the Degree-6 Lasserre Cap-Set Sandwich, Exponential Integrality Gap, and Pellegrino's Theorem"
+version: "1.0.0"
+date-released: "2026-12-16"
+authors:
+  - family-names: "Donahue"
+    given-names: "Alexander Stephen"
+    orcid: "https://orcid.org/0009-0006-8168-9648"
+    affiliation: "Independent Researcher, Spokane, Washington, USA"
+    email: "0_0@0thernes.art"
+repository-code: "https://github.com/0thernes/erdos-142-capset-deg6-unconditional-closure"
+license: "Apache-2.0"
+keywords:
+  - "Erdős Problem #142"
+  - "cap sets"
+  - "Lasserre hierarchy"
+  - "Ellenberg-Gijswijt"
+  - "Pellegrino theorem"
+  - "Lean 4"
+  - "formal verification"

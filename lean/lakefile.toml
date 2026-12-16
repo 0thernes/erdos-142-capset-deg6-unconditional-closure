@@ -1,0 +1,43 @@
+name = "capset-deg6-closure"
+version = "1.0.0"
+defaultTargets = ["Lasserre3CapSetClosure", "PalomarChallenge", "PalomarSolution", "NonVacuity", "AdversarialTests", "VerifyAxioms"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "Lasserre3CapSetCert"
+
+[[lean_lib]]
+name = "Lasserre3CapSetPairs"
+
+[[lean_lib]]
+name = "Lasserre3CapSetLinearBarrier"
+
+[[lean_lib]]
+name = "Lasserre3CapSetUpper"
+
+[[lean_lib]]
+name = "SliceRankTorusDecay"
+
+[[lean_lib]]
+name = "Lasserre3CapSetClosureData"
+
+[[lean_lib]]
+name = "Lasserre3CapSetClosure"
+
+[[lean_lib]]
+name = "PalomarChallenge"
+
+[[lean_lib]]
+name = "PalomarSolution"
+
+[[lean_lib]]
+name = "NonVacuity"
+
+[[lean_lib]]
+name = "AdversarialTests"
+
+[[lean_lib]]
+name = "VerifyAxioms"

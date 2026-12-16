@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "challenge_module": "PalomarChallenge",
+  "solution_module": "PalomarSolution",
+  "lean_toolchain": "leanprover/lean4:v4.35.0",
+  "allowed_axioms": ["propext", "Classical.choice", "Quot.sound"],
+  "forbid_sorry": true,
+  "forbid_native_decide": true,
+  "targets": [
+    {
+      "challenge_def": "PalomarChallenge.Target_E35_B1_ShearFourier_AllN",
+      "solution_thm": "PalomarSolution.solve_Target_E35_B1_ShearFourier_AllN"
+    },
+    {
+      "challenge_def": "PalomarChallenge.Target_E35_SinglePredicate_Sandwich",
+      "solution_thm": "PalomarSolution.solve_Target_E35_SinglePredicate_Sandwich"
+    },
+    {
+      "challenge_def": "PalomarChallenge.Target_E35_B2_Relaxation_Soundness",
+      "solution_thm": "PalomarSolution.solve_Target_E35_B2_Relaxation_Soundness"
+    },
+    {
+      "challenge_def": "PalomarChallenge.Target_E35_B3_Unconditional_Exp_Gap",
+      "solution_thm": "PalomarSolution.solve_Target_E35_B3_Unconditional_Exp_Gap"
+    },
+    {
+      "challenge_def": "PalomarChallenge.Target_E35_B3_Unconditional_Crossover_16_17_19",
+      "solution_thm": "PalomarSolution.solve_Target_E35_B3_Unconditional_Crossover_16_17_19"
+    },
+    {
+      "challenge_def": "PalomarChallenge.Target_E35_B4_Pellegrino_F33_Eq_9",
+      "solution_thm": "PalomarSolution.solve_Target_E35_B4_Pellegrino_F33_Eq_9"
+    }
+  ]
+}
