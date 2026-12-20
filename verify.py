@@ -9,10 +9,10 @@ Checks:
   3. Exact Ellenberg-Gijswijt trinomial DP M(n) for n = 0..45, certifying:
        - M(16) = 1961103, 3*M(16) < 3^16/6,
        - 3*M(17) < 3^17/6,
-       - 3*M(18) >= 3^18/6 (exact boundary sharpness!),
+       - 3*M(18) >= 3^18/6 (bound inconclusive),
        - 3*M(n) < 3^n/6 for all 19 <= n <= 45,
        - exact exponential tail 5832 * 2755105^(3n) < 3000000^(3n) at n = 34 (and hence all n >= 34).
-  4. Pellegrino's theorem alpha_3(F_3^3) = 9: paraboloid 9-cap witness and exhaustive
+  4. Maximum cap size alpha_3(F_3^3) = 9: paraboloid 9-cap witness and exhaustive
      hyperplane-incidence impossibility of any 10-cap in F_3^3.
   5. Six adversarial negative controls (--controls).
 Zero floating-point arithmetic is used anywhere.
@@ -20,6 +20,10 @@ Zero floating-point arithmetic is used anywhere.
 from __future__ import annotations
 
 import argparse
+
+if not __debug__:
+    raise RuntimeError("This checker requires assertions. Run Python without -O or -OO.")
+
 import json
 import sys
 from fractions import Fraction
@@ -175,10 +179,10 @@ def run_controls(data: dict) -> None:
     except AssertionError:
         print("  [PASS] Control 1: tampered S3_r0 diagonal rejected.")
 
-    # Control 2: n = 18 fails strict 6 * 3 * M(18) < 3^18 (exact boundary sharpness)
+    # Control 2: n = 18 fails strict 6 * 3 * M(18) < 3^18 (bound inconclusive)
     m18 = trinomial_M(18)
     assert 6 * 3 * m18 >= 3 ** 18, "Control 2 FAILED: n=18 unexpectedly passed!"
-    print(f"  [PASS] Control 2: n=18 sharp boundary confirmed (18*M(18)={18*m18} >= 3^18={3**18}).")
+    print(f"  [PASS] Control 2: n=18 trinomial estimate inconclusive (18*M(18)={18*m18} >= 3^18={3**18}).")
 
     # Control 3: Every single 10th point added to PARABOLOID_9_CAP breaks cap-set property
     for p in range(27):
@@ -195,10 +199,10 @@ def run_controls(data: dict) -> None:
     assert not is_cap_f3_3([0, 1, 2])
     print("  [PASS] Control 5: affine line [0, 1, 2] rejected as non-cap-set.")
 
-    # Control 6: Dropping the 99/(200*3^(n-2)) tail violates the actual 20-cap in F_3^4 (20/81 > 47/200)
+    # Control 6: Compare the dimension-four benchmark with two numerical bounds.
     assert Fraction(20, 81) > Fraction(47, 200)
     assert Fraction(20, 81) <= Fraction(47, 200) + Fraction(99, 200 * (3 ** 2))
-    print("  [PASS] Control 6: 20/81 > 47/200 (tail is strictly necessary at n=4), and 20/81 <= 47/200 + 99/1800 = 29/100.")
+    print("  [PASS] Control 6: 20/81 > 47/200 (constant below the dimension-four benchmark), and 20/81 <= 47/200 + 99/1800 = 29/100.")
 
 
 def main() -> int:
@@ -231,10 +235,10 @@ def main() -> int:
     # Exact closed-form exponential tail at n = 34: 5832 * 2755105^(3n) < 3000000^(3n)
     assert 5832 * (2755105 ** (3 * 34)) < (3000000 ** (3 * 34))
     assert 5832 * (2755105 ** (3 * 33)) >= (3000000 ** (3 * 33))
-    print(f"  [PASS] Exact EG crossover: M(16)={m16}, holds for n=16, 17, and all n>=19; exact exp tail fires at n=34.")
+    print(f"  [PASS] Exact EG crossover: M(16)={m16}, checked n=16,17 and 19..45. Exponential comparison first holds at n=34.")
 
     verify_pellegrino_hyperplane_bound()
-    print("  [PASS] Pellegrino's theorem alpha_3(F_3^3) = 9 verified (paraboloid 9-cap + exact tangent-plane parallel-coset obstruction).")
+    print("  [PASS] Maximum cap size alpha_3(F_3^3) = 9 verified (paraboloid 9-cap + exact tangent-plane parallel-coset obstruction).")
 
     if args.controls:
         run_controls(data)

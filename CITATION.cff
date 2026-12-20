@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this preprint, exact certificate archive, or Lean 4 formalization, please cite it as below."
-title: "Unconditional All-Dimension Closure of the Degree-6 Lasserre Cap-Set Sandwich, Exponential Integrality Gap, and Pellegrino's Theorem"
-version: "1.0.0"
-date-released: "2026-12-16"
+title: "Degree-Six Cap-Set Bounds, an Exponential Integrality Gap, and the Nine-Point Cap in Dimension Three"
+version: "1.0.1"
+date-released: "2026-12-20"
 authors:
   - family-names: "Donahue"
     given-names: "Alexander Stephen"

@@ -5,7 +5,7 @@ Author: Alexander Stephen Donahue (Independent Researcher, Spokane, Washington, 
 ORCID: 0009-0006-8168-9648
 
 Lasserre3CapSetClosure.lean — Complete, Unconditional, Zero-Mathlib Lean 4.35.0 Closure of
-Erratum E35 (B1, B2, B3, and Pellegrino's alpha_3(F_3^3) = 9 in B4) and Open Frontier Point 27:
+Erratum E35 (B1, B2, B3, and the equality alpha_3(F_3^3) = 9 in B4) and Open Frontier Point 27:
 
 1. **E35(B1) / Point 27 Closed (`link1_muCap3_shearFourier_feasible_all_n_ge_4` &
    `degree6_capset_single_predicate_sandwich_all_n_ge_4`):**
@@ -33,7 +33,7 @@ Erratum E35 (B1, B2, B3, and Pellegrino's alpha_3(F_3^3) = 9 in B4) and Open Fro
      against `FeasibleL3PlusF3 n D_cap3 (muCap3 n)` attaining singleton sum `pow3 n * D_cap3 / 6`.
 
 4. **E35(B4) Bonus (`pellegrino_alpha3_f3_3_eq_nine`):**
-   Unconditional zero-Mathlib proof of Pellegrino's theorem `alpha_3(F_3^3) = 9`:
+   Unconditional zero-Mathlib proof of the dimension-three cap bound `alpha_3(F_3^3) = 9`:
    every cap set `A ⊆ F_3^3` satisfies `A.length ≤ 9`, and an explicit 9-cap witness exists.
 -/
 
@@ -869,7 +869,7 @@ theorem lasserre3_capset_unconditional_separation_exact (n : Nat)
     rw [capBoundM_eq_trinomLe] at hle
     omega
 
-/-! ## Section 4. Unconditional Zero-Mathlib Proof of Pellegrino's Theorem `alpha_3(F_3^3) = 9` (Closes E35(B4)) -/
+/-! ## Section 4. Unconditional Zero-Mathlib Proof of the dimension-three cap bound `alpha_3(F_3^3) = 9` (Closes E35(B4)) -/
 
 /-- All 13 projective normal vectors of affine 2-planes in `F_3^3`. -/
 def planeNormals3 : List (Nat × Nat × Nat) :=
@@ -1557,7 +1557,7 @@ private theorem exists_two_of_countP_ge_2 {α : Type} (xs : List α) (p : α →
       have hav : a ≠ v := fun h => hnd'.1 (h ▸ hv)
       exact ⟨a, List.Mem.head _, v, List.Mem.tail _ hv, hav, hpa, hpv⟩
 
-/-- **HEADLINE THEOREM 5 (UNCONDITIONAL ZERO-MATHLIB PELLEGRINO THEOREM `alpha_3(F_3^3) = 9` — CLOSES E35(B4)):**
+/-- **HEADLINE THEOREM 5 (UNCONDITIONAL ZERO-MATHLIB DIMENSION-THREE CAP BOUND `alpha_3(F_3^3) = 9` — CLOSES E35(B4)):**
     1. Every cap set `A ⊆ F_3^3` (`IsCapSetNat 3 A`) satisfies `A.length ≤ 9`.
     2. There exists an explicit 9-element cap set in `F_3^3` (`[0, 1, 3, 4, 11, 16, 20, 22, 24]`). -/
 theorem capset_f3_3_le_nine (A : List Nat) (hA : IsCapSetNat 3 A) : A.length ≤ 9 := by
@@ -1696,7 +1696,7 @@ theorem capSetF33Witness_valid :
   have hall : capSetF33Witness.all (fun y => decide (y < pow3 3)) = true := by decide
   exact of_decide_eq_true (List.all_eq_true.mp hall x hx)
 
-/-- **Combined Pellegrino Theorem (`alpha_3(F_3^3) = 9`, 100% unconditional, zero external citations):** -/
+/-- **Combined dimension-three cap bound (`alpha_3(F_3^3) = 9`, 100% unconditional, zero external citations):** -/
 theorem pellegrino_alpha3_f3_3_eq_nine :
     (∀ A : List Nat, IsCapSetNat 3 A → A.length ≤ 9) ∧
     (∃ A : List Nat, IsCapSetNat 3 A ∧ A.length = 9) :=

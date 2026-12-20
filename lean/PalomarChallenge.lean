@@ -5,7 +5,7 @@ Author: Alexander Stephen Donahue (Independent Researcher, Spokane, Washington, 
 ORCID: 0009-0006-8168-9648
 
 PalomarChallenge.lean — Challenge-target interface for the Unconditional Closure of
-Erratum E35 (B1, B2, B3, and Pellegrino's alpha_3(F_3^3) = 9 in B4) and Point 27.
+Erratum E35 (B1, B2, B3, and the equality alpha_3(F_3^3) = 9 in B4) and Point 27.
 -/
 
 import Lasserre3CapSetClosure
@@ -53,7 +53,7 @@ def Target_E35_B3_Unconditional_Crossover_16_17_19 : Prop :=
   ∀ n : Nat, (n = 16 ∨ n = 17 ∨ 19 ≤ n) →
     ∀ A : List Nat, IsCapSetNat n A → 6 * A.length < pow3 n
 
-/-- Target 6 (Erratum E35(B4) Unconditional Zero-Mathlib Pellegrino Theorem `alpha_3(F_3^3) = 9`). -/
+/-- Target 6 (Erratum E35(B4) Unconditional Zero-Mathlib dimension-three cap bound `alpha_3(F_3^3) = 9`). -/
 def Target_E35_B4_Pellegrino_F33_Eq_9 : Prop :=
   (∀ A : List Nat, IsCapSetNat 3 A → A.length ≤ 9) ∧
   (∃ A : List Nat, IsCapSetNat 3 A ∧ A.length = 9)

@@ -6,17 +6,29 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   verify-python-and-lean:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+
+      - name: Check the crossover table and the ternary witness
+        run: python3 -I -B scripts/check_boundary.py
 
       - name: Run Primary Zero-Float Verifier (+ 6 Controls)
         run: python3 verify.py --controls
@@ -29,21 +41,19 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.35.0
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
 
-      - name: Build Zero-Mathlib Lean 4.35.0 Suite
+      - name: Build Lean and verify all 23 axiom reports, six solution types and fresh replay
+        run: python3 -I -B lean/run_multi_kernel_audit.py --core
+
+      - name: Reject placeholders in the six original source files
         working-directory: lean
         run: |
-          lean --version
-          lake build
+          if grep -nE '\b(sorry|admit|native_decide)\b' Lasserre3CapSetClosure.lean Lasserre3CapSetClosureData.lean PalomarChallenge.lean PalomarSolution.lean NonVacuity.lean AdversarialTests.lean; then
+            echo 'Forbidden source token'
+            exit 1
+          else
+            result=$?
+            if [ "$result" -ne 1 ]; then exit "$result"; fi
+          fi
 
-      - name: Strict Axiom Audit (-DwarningAsError=true)
-        working-directory: lean
-        run: |
-          lake env lean -DwarningAsError=true VerifyAxioms.lean
-
-      - name: Verify Zero sorry/admit/native_decide
-        working-directory: lean
-        run: |
-          ! grep -rnE '\b(sorry|admit|native_decide)\b' Lasserre3CapSetClosure.lean Lasserre3CapSetClosureData.lean PalomarChallenge.lean PalomarSolution.lean NonVacuity.lean AdversarialTests.lean
-
-      - name: Verify SHA-256 Checksums
-        run: sha256sum -c CHECKSUMS.sha256
+      - name: Verify SHA-256 checksums
+        run: sha256sum --strict -c CHECKSUMS.sha256

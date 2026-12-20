@@ -14,6 +14,10 @@ Zero code shared with verify.py. Uses completely independent algorithms:
 from __future__ import annotations
 
 import argparse
+
+if not __debug__:
+    raise RuntimeError("This checker requires assertions. Run Python without -O or -OO.")
+
 import json
 import math
 from fractions import Fraction

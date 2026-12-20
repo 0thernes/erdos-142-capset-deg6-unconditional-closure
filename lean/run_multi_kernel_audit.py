@@ -1,166 +1,197 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-# Copyright (c) 2026 Alexander Stephen Donahue
-"""Multi-kernel Lean 4.35.0 audit + live negative tamper test for
-erdos-142-capset-deg6-unconditional-closure (Erratum E35 / Point 27 full closure).
+"""Replay E35 against the pinned Lean installation. See REPLICATION.md.
 
-Verifies PalomarSolution across:
-  1. lean (lake build + VerifyAxioms -DwarningAsError=true)
-  2. leanchecker --fresh
-  3. leanchecker-paranoid --fresh
-  4. lean4lean --fresh (logged honestly if upstream binary lacks 4.35 module header)
-  5. con-leche (on leanexport)
-  6. con-ron (on leanexport)
-  7. nanoda_bin (Rust independent kernel; strict permitted_axioms = [propext, Classical.choice, Quot.sound])
-  8. Live negative tamper test (injecting sorry into a temp file -> must FAIL)
+The default runs the extended tool suite. --core requires only Python and
+the project's Lean installation. Neither mode changes the archived receipt.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import os
+from pathlib import Path
+import re
+import shutil
 import subprocess
 import tempfile
-import time
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-TOOLCHAIN_BIN = Path(r"C:\Users\Alexa\.elan\toolchains\leanprover--lean4---v4.35.0\bin")
-TOOLCHAIN_LIB = Path(r"C:\Users\Alexa\.elan\toolchains\leanprover--lean4---v4.35.0\lib\lean")
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+EXPECTED = """Lasserre3CapSetClosure.link1_muCap3_shearFourier_feasible_all_n_ge_4
+Lasserre3CapSetClosure.degree6_capset_single_predicate_sandwich_all_n_ge_4
+Lasserre3CapSetClosure.capset_indicator_feasible_L3PlusF3
+Lasserre3CapSetClosure.capset_nat_ellenberg_gijswijt_exact
+Lasserre3CapSetClosure.capset_nat_ellenberg_gijswijt_exp
+Lasserre3CapSetClosure.capBoundM_eq_trinomLe
+Lasserre3CapSetClosure.lasserre3_capset_unconditional_exp_gap_all_n
+Lasserre3CapSetClosure.lasserre3_capset_unconditional_separation_exact
+Lasserre3CapSetClosure.capset_f3_3_le_nine
+Lasserre3CapSetClosure.pellegrino_alpha3_f3_3_eq_nine
+PalomarSolution.solve_Target_E35_B1_ShearFourier_AllN
+PalomarSolution.solve_Target_E35_SinglePredicate_Sandwich
+PalomarSolution.solve_Target_E35_B2_Relaxation_Soundness
+PalomarSolution.solve_Target_E35_B3_Unconditional_Exp_Gap
+PalomarSolution.solve_Target_E35_B3_Unconditional_Crossover_16_17_19
+PalomarSolution.solve_Target_E35_B4_Pellegrino_F33_Eq_9
+NonVacuity.nonvac_shearFourier_n4
+NonVacuity.nonvac_shearFourier_n100
+NonVacuity.nonvac_capSetF33_relaxation
+AdversarialTests.adv_line_rejected
+AdversarialTests.adv_no_10cap_in_f3_3
+AdversarialTests.adv_eg_n18_boundary_sharp
+AdversarialTests.adv_density_one_third_impossible""".splitlines()
+TARGETS = [name for name in EXPECTED if name.startswith("PalomarSolution.solve_")]
+REPORT = re.compile(r"'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])")
 
-TARGET_DECLS = [
-    "PalomarSolution.solve_Target_E35_B1_ShearFourier_AllN",
-    "PalomarSolution.solve_Target_E35_SinglePredicate_Sandwich",
-    "PalomarSolution.solve_Target_E35_B2_Relaxation_Soundness",
-    "PalomarSolution.solve_Target_E35_B3_Unconditional_Exp_Gap",
-    "PalomarSolution.solve_Target_E35_B3_Unconditional_Crossover_16_17_19",
-    "PalomarSolution.solve_Target_E35_B4_Pellegrino_F33_Eq_9",
-]
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
 
 
-def run_cmd(cmd, cwd, env, timeout=240, stdout_file=None):
-    t0 = time.time()
-    if stdout_file is not None:
-        with open(stdout_file, "wb") as fh:
-            p = subprocess.run(cmd, cwd=cwd, env=env, stdout=fh, stderr=subprocess.PIPE, timeout=timeout)
-        return p.returncode, "", p.stderr.decode("utf-8", errors="replace"), time.time() - t0
-    p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
-    return p.returncode, p.stdout.decode("utf-8", errors="replace"), p.stderr.decode("utf-8", errors="replace"), time.time() - t0
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main() -> int:
+def parse_reports(text):
+    """Reject unknown axioms, missing targets, duplicates and unrelated diagnostics."""
+    reports = {}
+    # Lean wraps long dependency lists after the commas.
+    for line in re.sub(r",\r?\n[ \t]+", ", ", text).splitlines():
+        if not line.strip():
+            continue
+        m = REPORT.fullmatch(line.strip())
+        require(m, f"Unrecognized Lean output: {line[:200]}")
+        name, deps = m.groups()
+        require(name not in reports, f"Duplicate axiom report for {name}")
+        items = [] if deps is None else deps.split(", ")
+        require(set(items) <= ALLOWED, f"Unexpected axiom for {name}: {items}")
+        reports[name] = items
+    require(list(reports) == EXPECTED, "The ordered list of 23 axiom reports has changed")
+    return reports
+
+
+def test_parser():
+    valid = [f"'{name}' depends on axioms: [propext, Quot.sound]" for name in EXPECTED]
+    valid[0] = f"'{EXPECTED[0]}' does not depend on any axioms"
+    valid[1] = valid[1].replace(", ", ",\n ")
+    parse_reports("\n".join(valid))
+    for rows in ([], valid[:-1], valid + valid[:1], valid[::-1],
+                 [valid[0], valid[1].replace("propext", "sorryAx")] + valid[2:],
+                 [valid[0], valid[1].replace("propext", "Foreign.assumption")] + valid[2:],
+                 [valid[0].replace(EXPECTED[0], "Wrong.target")] + valid[1:]):
+        try:
+            parse_reports("\n".join(rows))
+        except ValueError:
+            continue
+        raise ValueError("Accepted an invalid axiom report")
+
+
+def command(*args, env=None, output=None, negative=False):
+    result = subprocess.run(args, env=env, cwd=ROOT, stdout=output or subprocess.PIPE,
+                            stderr=subprocess.PIPE, timeout=3600)
+    out = (result.stdout or b"").decode("utf-8", errors="replace")
+    err = result.stderr.decode("utf-8", errors="replace")
+    if negative:
+        require(result.returncode == 1 and "error: declaration uses `sorry`" in (out + err),
+                "Expected the precise Lean placeholder diagnostic, got " + (out + err)[-500:])
+    elif result.returncode:
+        raise RuntimeError(f"{Path(args[0]).name} failed ({result.returncode})\n{(out + err)[-1500:]}")
+    return out, err
+
+
+def identity_checks(tmp, env):
+    # Test each public solution against the named challenge type in a fresh file.
+    lines = ["import PalomarSolution"]
+    for name in TARGETS:
+        target = name.split(".solve_")[1]
+        lines.append(f"example : PalomarChallenge.{target} := {name}")
+    good = tmp / "Contracts.lean"
+    good.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    command("lean", "-DwarningAsError=true", str(good), env=env)
+    bad = tmp / "Reject.lean"
+    bad.write_text("theorem e35_negative_control : False := by sorry\n", encoding="utf-8")
+    command("lean", "-DwarningAsError=true", str(bad), env=env, negative=True)
+
+
+def extended(tmp, env, record):
+    tools = ["leanchecker-paranoid", "leanexport", "con-leche", "con-ron", "nanoda_bin"]
+    for program in tools:
+        require(shutil.which(program, path=env["PATH"]), f"Missing extended tool: {program}")
+    command("leanchecker-paranoid", "--fresh", "PalomarSolution", env=env)
+    record["leanchecker-paranoid"] = "passed"
+    print("Paranoid replay passed", flush=True)
+    if shutil.which("lean4lean", path=env["PATH"]):
+        try:
+            command("lean4lean", "--fresh", "PalomarSolution", env=env)
+        except RuntimeError as exc:
+            if "incompatible header" not in str(exc).lower():
+                raise
+            record["lean4lean"] = "skipped (incompatible module header)"
+        else:
+            record["lean4lean"] = "passed"
+    else:
+        record["lean4lean"] = "skipped (tool unavailable)"
+    print("lean4lean", record["lean4lean"], flush=True)
+    export = tmp / "PalomarSolution.export"
+    with export.open("wb") as dest:
+        command("leanexport", "PalomarSolution", "--", *TARGETS, env=env, output=dest)
+    require(export.stat().st_size > 0, "Empty export")
+    record["export"] = {"targets": TARGETS, "sha256": sha(export), "bytes": export.stat().st_size}
+    for program in ("con-leche", "con-ron"):
+        command(program, str(export), env=env)
+        record[program] = "passed"
+        print(program, "passed", flush=True)
+    config = tmp / "nanoda.json"
+    config.write_text(json.dumps({
+        "export_file_path": str(export), "use_stdin": False,
+        "permitted_axioms": sorted(ALLOWED), "unpermitted_axiom_hard_error": True,
+        "nat_extension": True, "string_extension": True, "pp_decl_names": [],
+        "pp_options": {"all": False}, "pp_to_stdout": False, "print_success_message": True,
+    }), encoding="utf-8")
+    out, err = command("nanoda_bin", str(config), env=env)
+    require(re.search(r"Checked [1-9][0-9]* declarations with no typechecker errors", out + err),
+            "No positive nanoda type-check result")
+    record["nanoda"] = (out + err).strip()
+    print(record["nanoda"], flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--core", action="store_true", help="skip the external export tools and paranoid replay")
+    args = parser.parse_args()
+    require(len(EXPECTED) == len(set(EXPECTED)) == 23 and len(TARGETS) == 6, "Audit roster mismatch")
+    test_parser()
+    version = command("lean", "--version")[0].strip()
+    require(version.startswith("Lean (version 4.35.0,"), "Expected Lean 4.35.0")
+    prefix = Path(command("lean", "--print-prefix")[0].strip())
     env = os.environ.copy()
-    if TOOLCHAIN_BIN.exists():
-        env["PATH"] = str(TOOLCHAIN_BIN) + os.pathsep + env.get("PATH", "")
-        build_lib = ROOT / ".lake" / "build" / "lib" / "lean"
-        env["LEAN_PATH"] = f"{build_lib}{os.pathsep}{TOOLCHAIN_LIB}"
-        exe = lambda name: str(TOOLCHAIN_BIN / f"{name}.exe")
-    else:
-        exe = lambda name: name
-
-    results: dict[str, dict] = {}
-    print("=== MULTI-KERNEL LEAN 4.35.0 AUDIT: erdos-142-capset-deg6-unconditional-closure ===", flush=True)
-
-    # 1. lake build
-    rc, out, err, dt = run_cmd([exe("lake"), "build"], cwd=str(ROOT), env=env)
-    results["1a_lean_lake_build"] = {"ok": rc == 0, "rc": rc, "sec": round(dt, 2)}
-    print(f"  [1a/7] lean (lake build):      {'PASS' if rc == 0 else 'FAIL'} ({dt:.2f}s)", flush=True)
-    if rc != 0:
-        print(out + "\n" + err)
-        return 1
-
-    # 1b. VerifyAxioms -DwarningAsError=true
-    rc, out, err, dt = run_cmd([exe("lake"), "env", "lean", "-DwarningAsError=true", "VerifyAxioms.lean"], cwd=str(ROOT), env=env)
-    bad_ax = any(tok in (out + err) for tok in ["sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler"])
-    ok_ax = (rc == 0) and (not bad_ax)
-    results["1b_verify_axioms_strict"] = {"ok": ok_ax, "rc": rc, "sec": round(dt, 2), "forbidden_axioms_found": bad_ax}
-    print(f"  [1b/7] VerifyAxioms strict:    {'PASS' if ok_ax else 'FAIL'} ({dt:.2f}s)", flush=True)
-    if not ok_ax:
-        print(out + "\n" + err)
-        return 1
-
-    # 2. leanchecker --fresh
-    rc, out, err, dt = run_cmd([exe("leanchecker"), "--fresh", "PalomarSolution"], cwd=str(ROOT), env=env)
-    results["2_leanchecker_fresh"] = {"ok": rc == 0, "rc": rc, "sec": round(dt, 2)}
-    print(f"  [2/7]  leanchecker --fresh:    {'PASS' if rc == 0 else 'FAIL'} ({dt:.2f}s)", flush=True)
-    if rc != 0:
-        print(out[:400] + "\n" + err[:400])
-
-    # 3. leanchecker-paranoid --fresh
-    rc, out, err, dt = run_cmd([exe("leanchecker-paranoid"), "--fresh", "PalomarSolution"], cwd=str(ROOT), env=env)
-    results["3_leanchecker_paranoid"] = {"ok": rc == 0, "rc": rc, "sec": round(dt, 2)}
-    print(f"  [3/7]  leanchecker-paranoid:   {'PASS' if rc == 0 else 'FAIL'} ({dt:.2f}s)", flush=True)
-    if rc != 0:
-        print(out[:400] + "\n" + err[:400])
-
-    # 4. lean4lean --fresh
-    rc4, out4, err4, dt4 = run_cmd([exe("lean4lean"), "--fresh", "PalomarSolution"], cwd=str(ROOT), env=env)
-    if rc4 != 0 and "incompatible header" in (out4 + err4):
-        results["4_note_lean4lean"] = {"ok": True, "skipped": True, "reason": "upstream lean4lean binary lacks Lean 4.35 module header support"}
-        print("  [note] lean4lean --fresh:      SKIP (upstream binary lacks Lean 4.35 module header)", flush=True)
-    else:
-        results["4_note_lean4lean"] = {"ok": rc4 == 0, "rc": rc4, "sec": round(dt4, 2)}
-        print(f"  [note] lean4lean --fresh:      {'PASS' if rc4 == 0 else 'FAIL'} ({dt4:.2f}s)", flush=True)
-
-    with tempfile.TemporaryDirectory() as tmpd:
-        export_path = Path(tmpd) / "PalomarSolution.export"
-        ex_cmd = [exe("leanexport"), "PalomarSolution", "--"] + TARGET_DECLS
-        rc_ex, _, err_ex, dt_ex = run_cmd(ex_cmd, cwd=str(ROOT), env=env, stdout_file=str(export_path))
-        if rc_ex != 0:
-            print(f"  [EXPORT FAIL] rc={rc_ex}: {err_ex[:400]}")
-            return 1
-        sz = export_path.stat().st_size
-        results["export_size_bytes"] = {"ok": sz > 0, "bytes": sz, "sec": round(dt_ex, 2)}
-        print(f"  [export] leanexport:           OK ({sz:,} bytes, {dt_ex:.2f}s)", flush=True)
-
-        # 5. con-leche
-        rc, out, err, dt = run_cmd([exe("con-leche"), str(export_path)], cwd=str(ROOT), env=env)
-        results["5_con_leche"] = {"ok": rc == 0, "rc": rc, "sec": round(dt, 2)}
-        print(f"  [5/7]  con-leche:              {'PASS' if rc == 0 else 'FAIL'} ({dt:.2f}s)", flush=True)
-        if rc != 0:
-            print(out[:400] + "\n" + err[:400])
-
-        # 6. con-ron
-        rc, out, err, dt = run_cmd([exe("con-ron"), str(export_path)], cwd=str(ROOT), env=env)
-        results["6_con_ron"] = {"ok": rc == 0, "rc": rc, "sec": round(dt, 2)}
-        print(f"  [6/7]  con-ron:                {'PASS' if rc == 0 else 'FAIL'} ({dt:.2f}s)", flush=True)
-        if rc != 0:
-            print(out[:400] + "\n" + err[:400])
-
-        # 7. nanoda_bin (Rust)
-        nanoda_cfg = {
-            "export_file_path": str(export_path),
-            "use_stdin": False,
-            "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"],
-            "unpermitted_axiom_hard_error": True,
-            "nat_extension": True,
-            "string_extension": True,
-            "pp_decl_names": [],
-            "pp_options": {"all": False},
-            "pp_to_stdout": False,
-            "print_success_message": True,
-        }
-        cfg_path = Path(tmpd) / "nanoda.json"
-        cfg_path.write_text(json.dumps(nanoda_cfg, indent=2), encoding="utf-8")
-        rc, out, err, dt = run_cmd([exe("nanoda_bin"), str(cfg_path)], cwd=str(ROOT), env=env)
-        results["7_nanoda_bin_rust"] = {"ok": rc == 0, "rc": rc, "sec": round(dt, 2), "stdout": out.strip()}
-        print(f"  [7/7]  nanoda_bin (Rust):      {'PASS' if rc == 0 else 'FAIL'} ({dt:.2f}s) {out.strip()}", flush=True)
-        if rc != 0:
-            print(out[:400] + "\n" + err[:400])
-
-        # 8. Live negative tamper test
-        tamper_file = Path(tmpd) / "TamperTest.lean"
-        tamper_file.write_text("theorem tampered_false : (1 : Nat) = 2 := by sorry\n", encoding="utf-8")
-        rc_t, _, _, dt_t = run_cmd([exe("lean"), "-DwarningAsError=true", str(tamper_file)], cwd=str(ROOT), env=env)
-        tamper_rejected = rc_t != 0
-        results["8_live_tamper_rejected"] = {"ok": tamper_rejected, "rc": rc_t, "sec": round(dt_t, 2)}
-        print(f"  [tamper] sorry rejected:       {'PASS' if tamper_rejected else 'FAIL'} (rc={rc_t}, {dt_t:.2f}s)", flush=True)
-
-    out_json = ROOT / "MULTI_KERNEL_AUDIT.json"
-    out_json.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
-    all_ok = all(v["ok"] for v in results.values())
-    print(f"=== FINAL VERDICT: {'ALL 6 INDEPENDENT CHECKERS + AXIOM AUDIT + TAMPER TEST PASSED!' if all_ok else 'FAILURE DETECTED'} ===", flush=True)
-    return 0 if all_ok else 1
+    env["PATH"] = str(prefix / "bin") + os.pathsep + env["PATH"]
+    env["LEAN_PATH"] = os.pathsep.join(str(p) for p in
+                                      (ROOT / ".lake/build/lib/lean", prefix / "lib/lean"))
+    print(version, flush=True)
+    command("lake", "build", env=env)
+    out, err = command("lean", "-DwarningAsError=true", "VerifyAxioms.lean", env=env)
+    require(not err.strip(), f"Unexpected compiler diagnostics: {err[:300]}")
+    record = {"lean": version, "reports": parse_reports(out),
+              "sources": {p.name: sha(p) for p in sorted(ROOT.glob("*.lean"))}}
+    print("23 reports checked against the allowlist. Seven damaged transcripts rejected.", flush=True)
+    with tempfile.TemporaryDirectory(dir=ROOT / ".lake" / "build") as directory:
+        tmp = Path(directory)
+        identity_checks(tmp, env)
+        print("All six solution types matched. Lean rejected the placeholder as expected.", flush=True)
+        command("leanchecker", "--fresh", "PalomarSolution", env=env)
+        record["leanchecker"] = "passed"
+        print("Fresh PalomarSolution replay passed", flush=True)
+        if not args.core:
+            extended(tmp, env, record)
+    suffix = "core" if args.core else "extended"
+    path = ROOT / ".lake" / "build" / f"e35-{suffix}.json"
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    print(f"Completed {suffix} audit. Wrote lean/.lake/build/{path.name}.")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

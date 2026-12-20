@@ -1,5 +1,5 @@
 name = "capset-deg6-closure"
-version = "1.0.0"
+version = "1.0.1"
 defaultTargets = ["Lasserre3CapSetClosure", "PalomarChallenge", "PalomarSolution", "NonVacuity", "AdversarialTests", "VerifyAxioms"]
 
 [leanOptions]

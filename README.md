@@ -1,46 +1,35 @@
-# Unconditional All-Dimension Closure of the Degree-6 Lasserre Cap-Set Sandwich, Exponential Integrality Gap, and Pellegrino's Theorem
+# Degree-Six Cap-Set Bounds, an Exponential Integrality Gap, and the Nine-Point Cap in Dimension Three
 
 **Author:** Alexander Stephen Donahue (Independent Researcher, Spokane, Washington, USA)  
-**ORCID:** [0009-0006-8168-9648](https://orcid.org/0009-0006-8168-9648) · **Contact:** `0_0@0thernes.art` · **GitHub:** [0thernes](https://github.com/0thernes)  
+**ORCID:** [0009-0006-8168-9648](https://orcid.org/0009-0006-8168-9648) · **GitHub:** [0thernes](https://github.com/0thernes)  
 **License:** Apache-2.0 (`Copyright 2026 Alexander Stephen Donahue`) · **Toolchain:** Lean `4.35.0` (zero Mathlib)
 
-> **Honest Status Notice:** Erdős Problem #142 (asymptotics of $r_k(N)$) remains **OPEN** worldwide. This repository closes **all four open verification items of Erratum E35 (Frontier Point 27)** for the Degree-6 Lasserre cap-set relaxation over $\mathbb{F}_3^n$ and Pellegrino's theorem $\alpha_3(\mathbb{F}_3^3) = 9$. This preprint has not undergone external journal peer review.
+[Revision 1.0.1](CHANGELOG.md) · [Paper](paper/main.pdf) · [LaTeX](paper/main.tex) · [Precise claims](CLAIMS.md) · [Reproduction](REPLICATION.md) · [What remains open](LIMITATIONS.md)
 
----
+This unrefereed study concerns cap sets in $\mathbb F_3^n$. It leaves the integer asymptotic in [Erdős problem 142](https://www.erdosproblems.com/142) open. The original paper and verification record are preserved at [the first revision](https://github.com/0thernes/erdos-142-capset-deg6-unconditional-closure/tree/623a212bb146ff8b5e0284c12e366c2fc412c834). Cite an exact revision for the updated audit.
 
-## Key Machine-Checked Results
+## Four results and their scope
 
-1. **E35(B1) / Frontier Point 27 — Single-Predicate All-$n \ge 4$ Degree-6 Sandwich:**  
-   Seven Taylor-shifted ($q = 9 + r$) exact integer Cholesky + diagonal-dominance PSD certificates (`S3_r0..S3_r3` and `M6_r0..M6_r2`) prove `ShearFourierFeasible n D_cap3 muCap3OrbitSF` for **every** $n \ge 4$, unifying the lower witness and upper dual under one predicate:
-   $$\frac{1}{6} \;\le\; \mathrm{Val}^{\mathrm{Deg6}}(\mathbb{F}_3^n) \;\le\; \frac{47}{200} + \frac{99}{200 \cdot 3^{n-2}} \qquad (\forall\, n \ge 4).$$
-2. **E35(B2) — Indicator Relaxation Soundness:**  
-   Every actual cap set $A \subseteq \mathbb{F}_3^n$ induces a feasible point `indMu A` for `FeasibleL3PlusF3` with objective value $|A|/3^n$.
-3. **E35(B3) — Unconditional All-$n$ Exponential Integrality Gap (Zero External Citations):**  
-   Self-contained zero-Mathlib proof of Ellenberg–Gijswijt (`|A| ≤ 3 M(n)` and `|A| ≤ 3 * (2755105/1000000)^n`) paired with a linear-pass trinomial DP `trinomLe` establishes a strict unconditional integrality gap for **$n \in \{16, 17\}$ and every $n \ge 19$** (sharpening $22 \le n \le 499$, removing any upper dimension cutoff, and proving $n = 18$ is a sharp exclusion boundary where $3M(18)/3^{18} \approx 0.16758 > 1/6$).
-4. **E35(B4) — Pellegrino's Theorem $\alpha_3(\mathbb{F}_3^3) = 9$:**  
-   Unconditional zero-Mathlib proof via the 13-plane tangent-slice parallel-coset obstruction (`capset_f3_3_le_nine`) paired with the paraboloid 9-cap witness `[0, 10, 11, 12, 15, 22, 23, 25, 26]`.
+1. **Degree-six sandwich.** For $n\ge4$, an explicit witness attains density $1/6$ under `ShearFourierFeasible`. For the same predicate the upper bound is $47/200+99/(200\cdot3^{n-2})$. The proof combines seven integer matrix certificates with the dimension-independent four-by-four block. See [the theorem](lean/Lasserre3CapSetClosure.lean) and [the predicate](lean/Lasserre3CapSetUpper.lean).
+2. **Indicator soundness.** An actual cap set yields a feasible indicator for `FeasibleL3PlusF3` with scale one. Its normalized singleton sum is the cap's density. The [statement audit](STATEMENT_FIDELITY.md) distinguishes these two predicates.
+3. **Strict separation.** For $n=16,17$ and every $n\ge19$, each cap has density strictly below $1/6$. At dimension 18 the upper estimate $3M(18)/3^{18}$ exceeds $1/6$. This explains the gap in that argument. The estimate alone cannot decide the true cap density. See [all four margins](CLAIMS.md).
+4. **Dimension three.** The largest cap has size nine. The [formal proof](lean/Lasserre3CapSetClosure.lean) supplies the upper bound and an explicit witness. The [finite checker](scripts/check_boundary.py) also examines every triple of that witness.
 
-## Independent Verification Summary
+## Reproduce the checks
 
-| Verification Layer | Engine / Script | Verdict |
-|---|---|---|
-| 1. Primary kernel + strict axioms | `lake build` & `lean -DwarningAsError=true VerifyAxioms.lean` | **PASS** (0 warnings, `[propext, Classical.choice, Quot.sound]`) |
-| 2. Fresh re-checker | `leanchecker --fresh PalomarSolution` | **PASS** (92.61s) |
-| 3. Paranoid checker | `leanchecker-paranoid --fresh PalomarSolution` | **PASS** (117.82s) |
-| 4. Independent export checker | `con-leche` (57.69 MB `leanexport`) | **PASS** (26.94s) |
-| 5. Independent export checker | `con-ron` (57.69 MB `leanexport`) | **PASS** (21.02s) |
-| 6. Independent Rust kernel | `nanoda_bin` (strict allowlist) | **PASS** (54.55s, 5,939 decls, 0 errors) |
-| 7. Live tamper test | Injected `sorry` under `-DwarningAsError=true` | **PASS** (rejected, exit code 1) |
-| 8. Dual zero-float Python verifiers | `verify.py --controls` & `verify_independent.py --controls` | **PASS** (0 floats, 6 + 6 controls) |
+Run these commands from the repository root with Python 3.9 or later and the pinned Lean 4.35.0 toolchain.
 
-*Note: Upstream `lean4lean` binary is transparently logged as skipped because it does not yet parse Lean 4.35 module headers.*
-
-## Quick Replication
-
-```bash
-python3 verify.py --controls
-python3 verify_independent.py --controls
-cd lean && lake build && lake env lean -DwarningAsError=true VerifyAxioms.lean
+```sh
+python3 -I -B scripts/check_boundary.py
+python3 -I -B verify.py --controls
+python3 -I -B verify_independent.py --controls
+python3 -I -B lean/run_multi_kernel_audit.py --core
 ```
 
-See [REPLICATION.md](REPLICATION.md), [CLAIMS.md](CLAIMS.md), [STATEMENT_FIDELITY.md](STATEMENT_FIDELITY.md), and [LIMITATIONS.md](LIMITATIONS.md).
+The core command builds the proofs, verifies the 23 requested axiom reports, tests all six solution terms against their named challenge propositions, exercises a live placeholder rejection and runs `leanchecker --fresh PalomarSolution`. [Reproduction instructions](REPLICATION.md) describe the additional tools needed for the extended audit.
+
+## How to read the historical results
+
+The [16 December record](lean/MULTI_KERNEL_AUDIT.json) reports a Lean build, two replays and three checks of an export rooted at the six solution declarations. The tools share sources or exports. The Rust checker reported **5,939 declarations, zero type-checking errors and one pretty-printing error**. The original `lean4lean` invocation was skipped after an incompatible-header diagnostic. A skipped checker supplies no verification. The [Python programs](REPLICATION.md) check finite data and controls. The universal quantifiers are part of the Lean statements.
+
+The author used AI assistance in the research, formalization and typesetting. See [limitations and attribution](LIMITATIONS.md).

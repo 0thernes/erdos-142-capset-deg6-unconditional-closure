@@ -7,7 +7,7 @@ ORCID: 0009-0006-8168-9648
 NonVacuity.lean — Explicit non-vacuity witnesses for every hypothesis and predicate
 in Lasserre3CapSetClosure.lean (demonstrating non-emptiness of ShearFourierFeasible at
 n = 4, 5, 10, 100; non-emptiness of IsCapSetNat at n = 1, 2, 3, 4; concrete instantiation
-of the relaxation soundness and Pellegrino 9-cap witnesses).
+of the relaxation soundness and dimension-three 9-cap witnesses).
 -/
 
 import Lasserre3CapSetClosure

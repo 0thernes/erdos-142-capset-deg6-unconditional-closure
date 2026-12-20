@@ -40,7 +40,7 @@ theorem adv_oob_rejected : ¬ IsCapSetNat 3 [0, 27] := by
   have hpow : pow3 3 = 27 := by decide
   omega
 
-/-- Adversarial 4: No 10-element cap set exists in `F_3^3` (sharpness of Pellegrino `9`). -/
+/-- Adversarial 4: No 10-element cap set exists in `F_3^3` (sharpness of the upper bound of nine). -/
 theorem adv_no_10cap_in_f3_3 : ¬ ∃ A : List Nat, IsCapSetNat 3 A ∧ A.length = 10 := by
   rintro ⟨A, hA, hlen⟩
   have hle := capset_f3_3_le_nine A hA

@@ -60,7 +60,7 @@ def make_fig1() -> None:
     ax1.fill_between(ns_sand, lo_sand, hi_sand, color="#4C78A8", alpha=0.22,
                      label=r"Deg-6 sandwich $[1/6,\; 47/200 + 99/(200\cdot 3^{n-2})]$")
     ax1.plot(ns_sand, hi_sand, color="#2B5C8F", lw=1.6, ls="--", label="Deg-6 upper envelope")
-    ax1.axhline(1.0 / 6.0, color="#1B4F72", lw=1.8, ls="-", label=r"Deg-6 lower witness ($1/6 \approx 0.1667$)")
+    ax1.axhline(1.0 / 6.0, color="#1B4F72", lw=1.8, ls="-", xmin=(4-2.5)/38, label=r"Deg-6 lower witness ($1/6 \approx 0.1667$)")
     ax1.plot(ns, eg_density, color="#C0392B", lw=1.8, marker="o", ms=3.2,
              label=r"Unconditional EG bound $3M(n)/3^n$")
     ax1.scatter(known_n, known_alpha, color="#1E8449", s=45, zorder=6, marker="D",
@@ -72,7 +72,7 @@ def make_fig1() -> None:
                  arrowprops=dict(arrowstyle="->", color="#444444", lw=0.9), fontsize=8.4, color="#222222", ha="center")
     ax1.annotate(r"Closed-form exp. tail ($n \geq 34$)", xy=(34, float(eg_density[31])), xytext=(32.8, 0.088),
                  arrowprops=dict(arrowstyle="->", color="#8E44AD", lw=0.9), fontsize=8.4, color="#6C3483", ha="center")
-    ax1.annotate(r"Pellegrino $9/27$", xy=(3, 9 / 27), xytext=(6.2, 0.62),
+    ax1.annotate(r"$n=3$: $9/27$", xy=(3, 9 / 27), xytext=(6.2, 0.62),
                  arrowprops=dict(arrowstyle="->", color="#1E8449", lw=0.9), fontsize=8.4, color="#1E8449")
 
     ax1.set_yscale("log")
@@ -88,14 +88,14 @@ def make_fig1() -> None:
     nz = np.arange(14, 25)
     egz = np.array([3 * trinomial_M(int(n)) / (3 ** int(n)) for n in nz], dtype=float)
     ax2.axhline(1.0 / 6.0, color="#1B4F72", lw=2.0, label=r"Lasserre deg-6 lower bound $1/6$")
-    ax2.axhspan(0.08, 1.0 / 6.0, color="#27AE60", alpha=0.10, label=r"Strict integrality gap region ($< 1/6$)")
+    ax2.axhspan(0.08, 1.0 / 6.0, color="#27AE60", alpha=0.10, label=r"Strict separation certified ($< 1/6$)")
     ax2.plot(nz, egz, color="#C0392B", lw=1.8, marker="o", ms=5.5, zorder=5, label=r"$3M(n)/3^n$")
 
     # Highlight n=16, 17, 18, 19 specifically using exact computed values
     for n_pt, col, tx, ty, hdr in [
         (16, "#1E8449", 15.2, 0.112, r"$n=16$"),
         (17, "#1E8449", 17.0, 0.125, r"$n=17$"),
-        (18, "#C0392B", 18.2, 0.194, r"$n=18$ fails!"),
+        (18, "#C0392B", 18.2, 0.194, r"$n=18$: bound inconclusive"),
         (19, "#1E8449", 19.8, 0.083, r"$n=19$"),
     ]:
         val = 3 * trinomial_M(n_pt) / (3 ** n_pt)
@@ -110,7 +110,7 @@ def make_fig1() -> None:
     ax2.set_xticks(nz)
     ax2.set_xlabel(r"Dimension $n$")
     ax2.set_ylabel(r"Exact density $3M(n)/3^n$")
-    ax2.set_title(r"(b) Exact $\lfloor 2n/3 \rfloor$ Crossover Around $n=16$–$19$")
+    ax2.set_title(r"(b) Trinomial upper bound near the threshold")
     ax2.grid(True, alpha=0.25, ls="--")
     ax2.legend(loc="upper right", frameon=True, framealpha=0.92)
 
@@ -199,7 +199,7 @@ def make_fig2() -> None:
     ax2.set_xlim(-0.8, 11.1)
     ax2.set_ylim(-1.55, 3.35)
     ax2.axis("off")
-    ax2.set_title(r"(b) Pellegrino's Theorem $\alpha_3(\mathbb{F}_3^3)=9$ & Paraboloid Witness")
+    ax2.set_title(r"(b) The nine-point cap in dimension three")
 
     out = FIG_DIR / "fig2_cholesky_dd_and_pellegrino.png"
     fig.savefig(out, bbox_inches="tight")
