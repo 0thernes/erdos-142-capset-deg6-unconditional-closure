@@ -24,6 +24,7 @@ import AdversarialTests
 #print axioms Lasserre3CapSetClosure.lasserre3_capset_unconditional_separation_exact
 #print axioms Lasserre3CapSetClosure.capset_f3_3_le_nine
 #print axioms Lasserre3CapSetClosure.pellegrino_alpha3_f3_3_eq_nine
+#print axioms Lasserre3CapSetClosure.capSetF33Witness_valid
 
 #print axioms PalomarSolution.solve_Target_E35_B1_ShearFourier_AllN
 #print axioms PalomarSolution.solve_Target_E35_SinglePredicate_Sandwich
@@ -33,9 +34,15 @@ import AdversarialTests
 #print axioms PalomarSolution.solve_Target_E35_B4_Pellegrino_F33_Eq_9
 
 #print axioms NonVacuity.nonvac_shearFourier_n4
+#print axioms NonVacuity.nonvac_shearFourier_n5
+#print axioms NonVacuity.nonvac_shearFourier_n10
 #print axioms NonVacuity.nonvac_shearFourier_n100
+#print axioms NonVacuity.nonvac_capSetF32
 #print axioms NonVacuity.nonvac_capSetF33_relaxation
+#print axioms NonVacuity.nonvac_trinom_values
 #print axioms AdversarialTests.adv_line_rejected
+#print axioms AdversarialTests.adv_dup_rejected
+#print axioms AdversarialTests.adv_oob_rejected
 #print axioms AdversarialTests.adv_no_10cap_in_f3_3
 #print axioms AdversarialTests.adv_eg_n18_boundary_sharp
 #print axioms AdversarialTests.adv_density_one_third_impossible

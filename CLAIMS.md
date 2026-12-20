@@ -22,4 +22,4 @@ The exact cap bound $a\le3M(n)$ is `capset_nat_ellenberg_gijswijt_exact`. Here $
 
 At dimension 18 the negative margin concerns this estimate. It gives no example of a cap having density at least $1/6$. Run [the boundary check](scripts/check_boundary.py) to recompute these four rows and test all 84 triples of the nine-point witness.
 
-The [replay guide](REPLICATION.md) separates the Lean build and 23 axiom queries from checks of the six exported targets and the finite numerical controls. See [limitations](LIMITATIONS.md) for the status of the earlier audit.
+The [replay guide](REPLICATION.md) separates the Lean build and 30 axiom queries from checks of the six exported targets and the finite numerical controls. See [limitations](LIMITATIONS.md) for the status of the earlier audit.

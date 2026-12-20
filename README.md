@@ -17,16 +17,18 @@ This unrefereed study concerns cap sets in $\mathbb F_3^n$. It leaves the intege
 
 ## Reproduce the checks
 
-Run these commands from the repository root with Python 3.9 or later and the pinned Lean 4.35.0 toolchain.
+Run these commands from the repository root with Python 3.12 and the pinned Lean 4.35.0 toolchain.
 
 ```sh
+python3 -I -B scripts/check_inventory.py
+python3 -I -B scripts/check_lean.py --records
 python3 -I -B scripts/check_boundary.py
 python3 -I -B verify.py --controls
 python3 -I -B verify_independent.py --controls
 python3 -I -B lean/run_multi_kernel_audit.py --core
 ```
 
-The core command builds the proofs, verifies the 23 requested axiom reports, tests all six solution terms against their named challenge propositions, exercises a live placeholder rejection and runs `leanchecker --fresh PalomarSolution`. [Reproduction instructions](REPLICATION.md) describe the additional tools needed for the extended audit.
+The core command builds the proofs, compares 30 named axiom reports with the [reviewed transcript](lean/axioms.txt), tests all six solution terms against their named challenge propositions, exercises a live placeholder rejection and runs `leanchecker --fresh PalomarSolution`. [Reproduction instructions](REPLICATION.md) describe the additional tools needed for the extended audit.
 
 ## How to read the historical results
 

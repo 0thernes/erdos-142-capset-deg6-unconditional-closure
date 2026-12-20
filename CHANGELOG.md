@@ -1,5 +1,11 @@
 # Revision history
 
+## Unreleased
+
+- Check all twelve project modules for placeholders and require one checksum per tracked file outside the inventory itself.
+- Compare 30 named dependency reports with the reviewed transcript. The seven additional queries cover four non-vacuity witnesses, two adversarial tests and the nine-point witness in claim C6. A repeated dependency or a substitution of other allowed axioms now fails validation.
+- Verify the installer archive by digest before installing the pinned Lean toolchain in CI. The mathematical statements, proof terms and published paper are unchanged.
+
 ## 1.0.1 · 20 December 2026
 
 The [revised paper](paper/main.pdf) corrects the proof exposition and the historical attribution. The six challenge propositions and their proof terms retain their original names. The changes in Lean source files are confined to comments.

@@ -1,17 +1,19 @@
 # Reproduce E35
 
-Use Python 3.9+ and Lean 4.35.0 via Elan. [The toolchain](lean/lean-toolchain) is pinned and [the Lake manifest](lean/lake-manifest.json) has no external packages. Start from a fresh checkout and run the commands from its root. On Windows use the equivalent Python launcher.
+Use Python 3.12 and Lean 4.35.0 via Elan. [The toolchain](lean/lean-toolchain) is pinned and [the Lake manifest](lean/lake-manifest.json) has no external packages. Start from a fresh checkout and run the commands from its root. On Windows use the equivalent Python launcher.
 
 ## Source integrity and finite checks
 
 ```sh
 sha256sum --strict -c CHECKSUMS.sha256
+python3 -I -B scripts/check_inventory.py
+python3 -I -B scripts/check_lean.py --records
 python3 -I -B scripts/check_boundary.py
 python3 -I -B verify.py --controls
 python3 -I -B verify_independent.py --controls
 ```
 
-The first command expects the distributed file bytes. Stop on a mismatch. The second recomputes the four printed coefficient margins, checks the nine-point witness against the Lean source and rejects three malformed cases. The two original programs use exact arithmetic with separate controls. These checks cover finite inputs.
+The first command expects the distributed file bytes. Stop on a mismatch. In a Git checkout the inventory check compares the staged blob identities and requires one digest per tracked file other than the manifest. It rejects a missing, repeated or altered row. For an extracted archive without a Git index, omit only that inventory check. The records check covers the twelve Lean modules in the Lake configuration and the saved dependencies. It checks a source digest and scans this particular set of sources after removing comments. It does not compile a proof. The boundary check recomputes the four printed coefficient margins, checks the nine-point witness against the Lean source and rejects three malformed cases. The two original programs use exact arithmetic with separate controls. These checks cover finite inputs.
 
 ## Core proof audit
 
@@ -19,7 +21,7 @@ The first command expects the distributed file bytes. Stop on a mismatch. The se
 python3 -I -B lean/run_multi_kernel_audit.py --core
 ```
 
-The script builds with Lake and runs Lean on [VerifyAxioms.lean](lean/VerifyAxioms.lean) with warnings treated as errors. Every one of the 23 named reports must occur once in order and list only dependencies from `propext`, `Classical.choice` and `Quot.sound`. Seven altered logs exercise the parser. In a temporary source file, Lean checks each of the six solution terms against its public target. A separate negative control must fail with the specific placeholder diagnostic. The final kernel replay targets `PalomarSolution`.
+The script builds with Lake and runs Lean on [VerifyAxioms.lean](lean/VerifyAxioms.lean) with warnings treated as errors. Every one of the 30 named reports must occur once in order and list only dependencies from `propext`, `Classical.choice` and `Quot.sound`. Each list must also agree with the [reviewed dependencies](lean/axioms.txt), including declarations that use no axioms. Ten altered logs test the parser. The added queries cover four more non-vacuity witnesses, two more adversarial tests and the nine-point witness in claim C6. Run `python3 -I -B scripts/check_lean.py` after the build for a second comparison with the saved transcript. A deliberate source change requires a review of the source digest in that script and of any changes in the dependency transcript. In a temporary source file, Lean checks each of the six solution terms against its public target. A separate negative control must fail with the specific placeholder diagnostic. The final kernel replay targets `PalomarSolution`.
 
 A successful run writes `lean/.lake/build/e35-core.json`. Read the process exit status and compare the recorded source hashes before relying on a local report. A stale file can survive a later failed attempt.
 

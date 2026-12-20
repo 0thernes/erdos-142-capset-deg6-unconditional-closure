@@ -29,6 +29,7 @@ Lasserre3CapSetClosure.lasserre3_capset_unconditional_exp_gap_all_n
 Lasserre3CapSetClosure.lasserre3_capset_unconditional_separation_exact
 Lasserre3CapSetClosure.capset_f3_3_le_nine
 Lasserre3CapSetClosure.pellegrino_alpha3_f3_3_eq_nine
+Lasserre3CapSetClosure.capSetF33Witness_valid
 PalomarSolution.solve_Target_E35_B1_ShearFourier_AllN
 PalomarSolution.solve_Target_E35_SinglePredicate_Sandwich
 PalomarSolution.solve_Target_E35_B2_Relaxation_Soundness
@@ -36,9 +37,15 @@ PalomarSolution.solve_Target_E35_B3_Unconditional_Exp_Gap
 PalomarSolution.solve_Target_E35_B3_Unconditional_Crossover_16_17_19
 PalomarSolution.solve_Target_E35_B4_Pellegrino_F33_Eq_9
 NonVacuity.nonvac_shearFourier_n4
+NonVacuity.nonvac_shearFourier_n5
+NonVacuity.nonvac_shearFourier_n10
 NonVacuity.nonvac_shearFourier_n100
+NonVacuity.nonvac_capSetF32
 NonVacuity.nonvac_capSetF33_relaxation
+NonVacuity.nonvac_trinom_values
 AdversarialTests.adv_line_rejected
+AdversarialTests.adv_dup_rejected
+AdversarialTests.adv_oob_rejected
 AdversarialTests.adv_no_10cap_in_f3_3
 AdversarialTests.adv_eg_n18_boundary_sharp
 AdversarialTests.adv_density_one_third_impossible""".splitlines()
@@ -67,20 +74,40 @@ def parse_reports(text):
         name, deps = m.groups()
         require(name not in reports, f"Duplicate axiom report for {name}")
         items = [] if deps is None else deps.split(", ")
+        require(len(set(items)) == len(items), f"Repeated dependency for {name}")
         require(set(items) <= ALLOWED, f"Unexpected axiom for {name}: {items}")
         reports[name] = items
-    require(list(reports) == EXPECTED, "The ordered list of 23 axiom reports has changed")
+    require(list(reports) == EXPECTED, "The ordered list of 30 axiom reports has changed")
+    observed = []
+    for name, items in reports.items():
+        detail = ("depends on axioms: [" + ", ".join(items) + "]"
+                  if items else "does not depend on any axioms")
+        observed.append(f"'{name}' {detail}")
+    require(observed == reviewed_lines(), "Dependencies differ from the reviewed transcript")
     return reports
 
 
+def reviewed_lines():
+    path = ROOT / "axioms.txt"
+    require(sha(path) == "58b9fa0c672d85819683cdd8d57c680e0432bad4c5bb58d38ae670cb07e47136",
+            "Reviewed transcript digest mismatch")
+    return path.read_text(encoding="utf-8").splitlines()
+
+
 def test_parser():
-    valid = [f"'{name}' depends on axioms: [propext, Quot.sound]" for name in EXPECTED]
-    valid[0] = f"'{EXPECTED[0]}' does not depend on any axioms"
-    valid[1] = valid[1].replace(", ", ",\n ")
-    parse_reports("\n".join(valid))
+    valid = reviewed_lines()
+    parse_reports("\n".join(valid).replace(", ", ",\n "))
+    idx = next(i for i, line in enumerate(valid) if "propext, " in line)
+    def change(detail):
+        rows = valid.copy()
+        rows[idx] = f"'{EXPECTED[idx]}' {detail}"
+        return rows
     for rows in ([], valid[:-1], valid + valid[:1], valid[::-1],
-                 [valid[0], valid[1].replace("propext", "sorryAx")] + valid[2:],
-                 [valid[0], valid[1].replace("propext", "Foreign.assumption")] + valid[2:],
+                 change("depends on axioms: [sorryAx]"),
+                 change("depends on axioms: [Foreign.assumption]"),
+                 change("depends on axioms: [propext, propext]"),
+                 change("depends on axioms: [Quot.sound]"),
+                 change("does not depend on any axioms"),
                  [valid[0].replace(EXPECTED[0], "Wrong.target")] + valid[1:]):
         try:
             parse_reports("\n".join(rows))
@@ -162,7 +189,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--core", action="store_true", help="skip the external export tools and paranoid replay")
     args = parser.parse_args()
-    require(len(EXPECTED) == len(set(EXPECTED)) == 23 and len(TARGETS) == 6, "Audit roster mismatch")
+    require(len(EXPECTED) == len(set(EXPECTED)) == 30 and len(TARGETS) == 6, "Audit roster mismatch")
     test_parser()
     version = command("lean", "--version")[0].strip()
     require(version.startswith("Lean (version 4.35.0,"), "Expected Lean 4.35.0")
@@ -172,12 +199,12 @@ def main():
     env["LEAN_PATH"] = os.pathsep.join(str(p) for p in
                                       (ROOT / ".lake/build/lib/lean", prefix / "lib/lean"))
     print(version, flush=True)
-    command("lake", "build", env=env)
+    command("lake", "build", "--wfail", env=env)
     out, err = command("lean", "-DwarningAsError=true", "VerifyAxioms.lean", env=env)
     require(not err.strip(), f"Unexpected compiler diagnostics: {err[:300]}")
     record = {"lean": version, "reports": parse_reports(out),
               "sources": {p.name: sha(p) for p in sorted(ROOT.glob("*.lean"))}}
-    print("23 reports checked against the allowlist. Seven damaged transcripts rejected.", flush=True)
+    print("30 reports matched the reviewed dependencies. Ten damaged transcripts rejected.", flush=True)
     with tempfile.TemporaryDirectory(dir=ROOT / ".lake" / "build") as directory:
         tmp = Path(directory)
         identity_checks(tmp, env)
