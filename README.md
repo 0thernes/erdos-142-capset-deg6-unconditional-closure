@@ -15,6 +15,10 @@ This unrefereed study concerns cap sets in $\mathbb F_3^n$. It leaves the intege
 3. **Strict separation.** For $n=16,17$ and every $n\ge19$, each cap has density strictly below $1/6$. At dimension 18 the upper estimate $3M(18)/3^{18}$ exceeds $1/6$. This explains the gap in that argument. The estimate alone cannot decide the true cap density. See [all four margins](CLAIMS.md).
 4. **Dimension three.** The largest cap has size nine. The [formal proof](lean/Lasserre3CapSetClosure.lean) supplies the upper bound and an explicit witness. The [finite checker](scripts/check_boundary.py) also examines every triple of that witness.
 
+## Supplement: precise decimal form of the classical upper bound (Tao 4a)
+
+The [supplement](paper/EGPrecision.pdf) ([TeX](paper/EGPrecision.tex)) and [Lean proof](lean/EGPrecision.lean) give the all-dimension bound $|A| \le 3\,(2.755104613024)^d$ for any cap set in $\mathbb F_3^d$. The entire proof uses only standard Lean axioms. A general rational-parameter comparison and two axiom-free integer endpoint tests verify the chosen parameter. The value is a finer outward rounding of the **known Ellenberg--Gijswijt bound**, not a novel asymptotic improvement. The earlier registered 2.755105 result and historical paper are unchanged. This new decimal enclosure has not been separately registered.
+
 ## Reproduce the checks
 
 Run these commands from the repository root with Python 3.12 and the pinned Lean 4.35.0 toolchain.
@@ -28,7 +32,7 @@ python3 -I -B verify_independent.py --controls
 python3 -I -B lean/run_multi_kernel_audit.py --core
 ```
 
-The core command builds the proofs, compares 30 named axiom reports with the [reviewed transcript](lean/axioms.txt), tests all six solution terms against their named challenge propositions, exercises a live placeholder rejection and runs `leanchecker --fresh PalomarSolution`. [Reproduction instructions](REPLICATION.md) describe the additional tools needed for the extended audit.
+The core command builds the proofs, compares 34 named axiom reports with the [reviewed transcript](lean/axioms.txt), tests all six solution terms against their named challenge propositions, exercises a live placeholder rejection and runs `leanchecker --fresh PalomarSolution`. [Reproduction instructions](REPLICATION.md) describe the additional tools needed for the extended audit.
 
 ## How to read the historical results
 

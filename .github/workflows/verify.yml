@@ -54,7 +54,7 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.35.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Check 30 dependency reports, six solution types and a fresh kernel replay
+      - name: Check 34 dependency reports, six solution types and fresh kernel replays
         run: python3 -I -B lean/run_multi_kernel_audit.py --core
 
       - name: Verify SHA-256 checksums

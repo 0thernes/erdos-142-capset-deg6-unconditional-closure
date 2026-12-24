@@ -13,6 +13,7 @@ import Lasserre3CapSetClosure
 import PalomarSolution
 import NonVacuity
 import AdversarialTests
+import EGPrecision
 
 #print axioms Lasserre3CapSetClosure.link1_muCap3_shearFourier_feasible_all_n_ge_4
 #print axioms Lasserre3CapSetClosure.degree6_capset_single_predicate_sandwich_all_n_ge_4
@@ -46,3 +47,8 @@ import AdversarialTests
 #print axioms AdversarialTests.adv_no_10cap_in_f3_3
 #print axioms AdversarialTests.adv_eg_n18_boundary_sharp
 #print axioms AdversarialTests.adv_density_one_third_impossible
+
+#print axioms EGPrecision.eg_rational_upper
+#print axioms EGPrecision.eg_decimal_cert
+#print axioms EGPrecision.eg_decimal_reject_previous
+#print axioms EGPrecision.capset_upper_2755104613024

@@ -28,3 +28,7 @@
 'AdversarialTests.adv_no_10cap_in_f3_3' depends on axioms: [propext, Classical.choice, Quot.sound]
 'AdversarialTests.adv_eg_n18_boundary_sharp' does not depend on any axioms
 'AdversarialTests.adv_density_one_third_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EGPrecision.eg_rational_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EGPrecision.eg_decimal_cert' does not depend on any axioms
+'EGPrecision.eg_decimal_reject_previous' does not depend on any axioms
+'EGPrecision.capset_upper_2755104613024' depends on axioms: [propext, Classical.choice, Quot.sound]

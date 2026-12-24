@@ -1,0 +1,39 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\title{An exact rational enclosure for the classical cap-set upper bound}
+\author{Alexander Stephen Donahue\\Independent researcher\\ORCID 0009-0006-8168-9648}
+\date{24 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We record a rational decimal enclosure of the known Ellenberg--Gijswijt exponential cap-set estimate using an all-dimensional Lean 4 proof. This is a verification supplement, not a new upper-bound method.
+\end{abstract}
+Let $A\subseteq \mathbb F_3^d$ contain no nontrivial three-term arithmetic progression. The polynomial-method bound of Ellenberg and Gijswijt \cite{EG} gives $|A|\le 3M(d)$, where
+\[
+M(d)=\sum_{j=0}^{\lfloor 2d/3\rfloor}[x^j](1+x+x^2)^d .
+\]
+For $0<p\le q$ integers, put $S=q^2+pq+p^2$ and $W=p^2q^4$.
+The weighted coefficient bound at $x=p/q$ implies
+\[
+M(d)^3 W^d\le S^{3d}.
+\]
+If positive integers $a,b$ satisfy $b^3S^3\le a^3W$, taking powers and canceling $W^d>0$ yields
+\[
+ b^{3d}|A|^3\le 27a^{3d}.
+\]
+This implication is formalized in \texttt{EGPrecision.eg\_rational\_upper} using the previously proved exact weighted coefficient inequality and cap-set bound in \texttt{SliceRankTorusDecay.lean}.
+
+With
+\[
+ (p,q,a,b)=(59307033,100000000,2755104613024,10^{12}),
+\]
+the integer comparison holds. Replacing $a$ by $a-1$ fails that comparison at this fixed rational parameter. Both finite comparisons are kernel-checked without axioms. Thus $|A|\le 3(2.755104613024)^d$ for every $d$ and every cap set $A$; in the normalization of Tao's constant 4a, $C_{4a}\le 2.755104613024$. The decimal is an outward enclosure of the classical base $\inf_{0<x<1}(1+x+x^2)x^{-2/3}$, not a lower bound on the true constant. Failure of the adjacent integer certificate does not establish optimality of the construction or of the cap-set bound.
+
+\paragraph{Reproducibility.} See \texttt{lean/EGPrecision.lean} in the accompanying Git repository and the pinned Lean 4.35.0 toolchain. The new four declarations are checked by the source and axiom audit, with standard axioms only. The previously registered, coarser decimal enclosure and its historical citation are unchanged; the new supplement is not asserted to be separately registered or peer reviewed. AI tools assisted with verification and drafting.
+\begin{thebibliography}{1}
+\bibitem{EG} J. Ellenberg and D. Gijswijt, \emph{On large subsets of $\mathbb F_q^n$ with no three-term arithmetic progression}, Ann. of Math. 185 (2017), 339--343.
+\end{thebibliography}
+\end{document}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an independently replayable exact rational parameter enclosure of the classical Ellenberg--Gijswijt bound: all-dimensional $|A| \le 3(2.755104613024)^d$. New supplementary note, four named Lean reports and fresh kernel replay. No new asymptotic method or registration is claimed.
+
 - Check all twelve project modules for placeholders and require one checksum per tracked file outside the inventory itself.
 - Compare 30 named dependency reports with the reviewed transcript. The seven additional queries cover four non-vacuity witnesses, two adversarial tests and the nine-point witness in claim C6. A repeated dependency or a substitution of other allowed axioms now fails validation.
 - Verify the installer archive by digest before installing the pinned Lean toolchain in CI. The mathematical statements, proof terms and published paper are unchanged.

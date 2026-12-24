@@ -14,10 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LEAN = ROOT / "lean"
 PIN = "leanprover/lean4:v4.35.0"
 # Sorted basename, NUL, raw SHA-256 digest for each reviewed .lean file.
-SOURCE_DIGEST = "c6ca316e1101f56794137b0e64b482e7b418d09e368d9874263255e6bf811e83"
+SOURCE_DIGEST = "ab2af6765cd4cd758041ae1eff8ae636e92ecafa71f054b47da7c12014513ac7"
 ALLOWED = ["propext", "Classical.choice", "Quot.sound"]
 GROUPS = {"Lasserre3CapSetClosure": 11, "PalomarSolution": 6,
-          "NonVacuity": 7, "AdversarialTests": 6}
+          "NonVacuity": 7, "AdversarialTests": 6, "EGPrecision": 4}
 
 
 def require(value, why):
@@ -60,7 +60,7 @@ def check_sources():
     require((LEAN / "lean-toolchain").read_text("utf8").strip() == PIN, "toolchain drift")
     lake = tomllib.loads((LEAN / "lakefile.toml").read_text("utf8"))
     names = [lib["name"] for lib in lake["lean_lib"]]
-    require(len(set(names)) == len(names) == 12, "expected 12 Lake modules")
+    require(len(set(names)) == len(names) == 13, "expected 13 Lake modules")
     expected = {LEAN / (name + ".lean") for name in names}
     found = set()
     for base, dirs, files in os.walk(ROOT):
@@ -110,7 +110,7 @@ def check_sources():
         for name in names:
             full = name if "." in name else "Lasserre3CapSetClosure." + name
             require(full in targets, f"claim C{i}: unreported declaration {full}")
-    print("PASS 12 sources and 30 named declarations, including the six comparator targets")
+    print("PASS 13 sources and 34 named declarations, including the six comparator targets")
     return targets
 
 
@@ -172,7 +172,7 @@ def main():
     output = re.sub(r",\n +", ", ", raw).splitlines()
     check_report(output, targets)
     require(output == expected, "dependency list differs from the reviewed report")
-    print("PASS fresh Lean 4.35.0 execution matched all 30 saved dependency reports")
+    print("PASS fresh Lean 4.35.0 execution matched all 34 saved dependency reports")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 name = "capset-deg6-closure"
 version = "1.0.1"
-defaultTargets = ["Lasserre3CapSetClosure", "PalomarChallenge", "PalomarSolution", "NonVacuity", "AdversarialTests", "VerifyAxioms"]
+defaultTargets = ["Lasserre3CapSetClosure", "PalomarChallenge", "PalomarSolution", "NonVacuity", "AdversarialTests", "EGPrecision", "VerifyAxioms"]
 
 [leanOptions]
 autoImplicit = false
@@ -38,6 +38,9 @@ name = "NonVacuity"
 
 [[lean_lib]]
 name = "AdversarialTests"
+
+[[lean_lib]]
+name = "EGPrecision"
 
 [[lean_lib]]
 name = "VerifyAxioms"

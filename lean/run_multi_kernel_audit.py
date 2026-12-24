@@ -48,7 +48,11 @@ AdversarialTests.adv_dup_rejected
 AdversarialTests.adv_oob_rejected
 AdversarialTests.adv_no_10cap_in_f3_3
 AdversarialTests.adv_eg_n18_boundary_sharp
-AdversarialTests.adv_density_one_third_impossible""".splitlines()
+AdversarialTests.adv_density_one_third_impossible
+EGPrecision.eg_rational_upper
+EGPrecision.eg_decimal_cert
+EGPrecision.eg_decimal_reject_previous
+EGPrecision.capset_upper_2755104613024""".splitlines()
 TARGETS = [name for name in EXPECTED if name.startswith("PalomarSolution.solve_")]
 REPORT = re.compile(r"'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])")
 
@@ -77,7 +81,7 @@ def parse_reports(text):
         require(len(set(items)) == len(items), f"Repeated dependency for {name}")
         require(set(items) <= ALLOWED, f"Unexpected axiom for {name}: {items}")
         reports[name] = items
-    require(list(reports) == EXPECTED, "The ordered list of 30 axiom reports has changed")
+    require(list(reports) == EXPECTED, "The ordered list of 34 axiom reports has changed")
     observed = []
     for name, items in reports.items():
         detail = ("depends on axioms: [" + ", ".join(items) + "]"
@@ -89,7 +93,7 @@ def parse_reports(text):
 
 def reviewed_lines():
     path = ROOT / "axioms.txt"
-    require(sha(path) == "58b9fa0c672d85819683cdd8d57c680e0432bad4c5bb58d38ae670cb07e47136",
+    require(sha(path) == "88cf751c76f07c7204c2c74616366d6bca9ca3c82b883c1b96769605f4f597ed",
             "Reviewed transcript digest mismatch")
     return path.read_text(encoding="utf-8").splitlines()
 
@@ -189,7 +193,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--core", action="store_true", help="skip the external export tools and paranoid replay")
     args = parser.parse_args()
-    require(len(EXPECTED) == len(set(EXPECTED)) == 30 and len(TARGETS) == 6, "Audit roster mismatch")
+    require(len(EXPECTED) == len(set(EXPECTED)) == 34 and len(TARGETS) == 6, "Audit roster mismatch")
     test_parser()
     version = command("lean", "--version")[0].strip()
     require(version.startswith("Lean (version 4.35.0,"), "Expected Lean 4.35.0")
@@ -204,13 +208,15 @@ def main():
     require(not err.strip(), f"Unexpected compiler diagnostics: {err[:300]}")
     record = {"lean": version, "reports": parse_reports(out),
               "sources": {p.name: sha(p) for p in sorted(ROOT.glob("*.lean"))}}
-    print("30 reports matched the reviewed dependencies. Ten damaged transcripts rejected.", flush=True)
+    print("34 reports matched the reviewed dependencies. Ten damaged transcripts rejected.", flush=True)
     with tempfile.TemporaryDirectory(dir=ROOT / ".lake" / "build") as directory:
         tmp = Path(directory)
         identity_checks(tmp, env)
         print("All six solution types matched. Lean rejected the placeholder as expected.", flush=True)
         command("leanchecker", "--fresh", "PalomarSolution", env=env)
         record["leanchecker"] = "passed"
+        command("leanchecker", "--fresh", "EGPrecision", env=env)
+        record["eg_precision_leanchecker"] = "passed"
         print("Fresh PalomarSolution replay passed", flush=True)
         if not args.core:
             extended(tmp, env, record)
